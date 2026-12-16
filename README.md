@@ -32,8 +32,9 @@ here for the rest.
     (`x86_64-apple-darwin` on Intel Macs.) If you already have 0.22.1 from
     Homebrew, `brew pin zola` stops it being upgraded.
   - [Caddy](https://caddyserver.com), which serves the site even in
-    development. Config should work as far back as Caddy v2.6.2, the version
-    Debian 13 (Trixie) packages, which is what the server runs.
+    development. Any Caddy from v2.6.2 runs the dev config; only the
+    production server needs the DNS plugin (see
+    [The production server](#the-production-server)).
   - [Rsync](https://rsync.samba.org) v3.1+, only for deploying manually with
     `bin/deploy` (it uses `--chown` and numeric `--chmod` modes; macOS ships
     2.6.9).
@@ -132,27 +133,17 @@ it apply on each site's next deploy without a bump.
 
 ## Adding a new site
 
-On the server side:
+There's nothing to set up on the server. Caddy serves any directory in
+`/usr/share/caddy` named after a host, and deploys create it.
 
-1. Add `sites/<domain>/Caddyfile`:
-
-   ```
-   example.com {
-   	import trueflux-static
-   }
-   ```
-
-2. Push — CI will deploy the new config and reload Caddy.
-
-3. On the server, ensure the web root directory is writable by the `deploy`
-   user (once — already done for the current server):
-
-   ```sh
-   sudo chown root:caddy /usr/share/caddy
-   sudo chmod 775 /usr/share/caddy
-   ```
-
-   Deploys create `/usr/share/caddy/<domain>/` via rsync's `--mkpath`.
+  - **A demo:** set `base_url` to `https://<name>.trueflux.agency`. The
+    wildcard DNS record already covers it, and Caddy gets its certificate
+    on the first visit.
+  - **A client's domain:** point its DNS at the server (a `CNAME` to
+    `static.trueflux.agency`, or an `A` record to `138.68.143.140` for an apex
+    domain), and set `base_url` to it. Caddy gets a certificate on the first
+    visit after the first deploy. Point `www.` at the server too and it
+    redirects to the bare domain.
 
 In the site's repo:
 
@@ -200,9 +191,8 @@ In the site's repo:
 ## How it works
 
 ```
-Caddyfile                          # Main production Caddyfile — imports the common snippet and all site configs
+Caddyfile                          # Production Caddyfile — serves every site from its directory
 snippets/common/trueflux-static/   # Shared server config (file_server, clean URLs, error handling, compression)
-sites/<domain>/Caddyfile           # Per-site production config — imports trueflux-static
 bin/deploy                         # Deploys this repo's Caddy config to the server
 bin/dev                            # Sites' local dev script
 Caddyfile.dev                      # Local dev config bin/dev serves sites with
@@ -211,6 +201,35 @@ templates/                         # Shared Zola partials (Turnstile, Google Ana
 .github/workflows/deploy-zola-site.yml  # Reusable CI deploy workflow sites call
 .github/known_hosts                # The static server's SSH host key
 ```
+
+### The production server
+
+Every site lives in `/usr/share/caddy/<host>`, so the `Caddyfile` never
+changes when a site is added. It has three parts:
+
+  - `*.trueflux.agency` serves demos, with `*.trueflux.agency` in DNS as a
+    `CNAME` to `static.trueflux.agency`. A name with no directory gets no
+    certificate, so the connection fails (a 404, once demos use the wildcard
+    certificate).
+  - A catch-all `https://` block serves client domains.
+  - A check on `127.0.0.1:5555` answers 200 if there's a directory for the
+    domain (or for it without `www.`), and 404 otherwise. Caddy asks it
+    before getting any certificate on demand, so it never issues one for a
+    domain we don't host.
+
+Certificates are issued on demand, the first time each name is visited.
+For demos that's a stopgap: every certificate appears in public
+certificate logs, so a demo's name would show who we're pitching. Once
+`trueflux.agency`'s DNS is on Cloudflare, demos switch to one wildcard
+certificate, which names none of them:
+
+  1. Create a Cloudflare API token that can only edit `trueflux.agency`'s
+     DNS, and put it in `/etc/caddy/cloudflare.env` on the server as
+     `CLOUDFLARE_API_TOKEN=...` (root only; the server already loads it).
+  2. Add a placeholder `TXT` record at `_acme-challenge.trueflux.agency`, so
+     the `*` record doesn't also answer for the challenge name.
+  3. In the `*.trueflux.agency` block, replace `on_demand` with
+     `dns cloudflare {env.CLOUDFLARE_API_TOKEN}`.
 
 ### Building the server
 
