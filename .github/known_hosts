@@ -1,4 +1,12 @@
 # Every TrueFlux static site, and this repo's own deploy, connects to the same
 # server (static.trueflux.agency), so one key covers whichever domain a site
 # deploys to. Used by bin/deploy and the shared deploy-zola-site workflow.
+#
+# During the move to the new droplet (December 2026) both servers' keys are
+# listed, so deploys work whichever one static.trueflux.agency points at.
+# Remove the old one once the old droplet is deleted.
+
+# New server (168.144.9.109)
+* ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOOWPphYAT5nZJ3ydglnvclhZQzz1vgBIe8qjWrd3ufx
+# Old server (138.68.143.140)
 * ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKA+eyE+ef/+QwKuhsOdb86flEF3nVGI0g1fB4qmmeLp
