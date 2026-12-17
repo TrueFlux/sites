@@ -1,0 +1,17 @@
+{#- Counts taps on call and WhatsApp links and enquiry form submissions as
+    Google Analytics events (call_click, whatsapp_click, enquiry_submit),
+    for the customer's monthly report. Any link with data-track=call or
+    data-track=whatsapp counts; call_bar.html and the contact form already
+    have them. Does nothing until the site has a measurement ID (gtag is
+    only defined then). Include it just before </body>:
+
+      {% include "trade/tracking.html" %} #}
+		<script>
+			document.addEventListener('click', function (event) {
+				var link = event.target.closest('[data-track]');
+				if (link && window.gtag) gtag('event', link.dataset.track + '_click', { link_url: link.href });
+			});
+			document.addEventListener('submit', function (event) {
+				if (event.target.matches('[data-track-form]') && window.gtag) gtag('event', 'enquiry_submit');
+			});
+		</script>

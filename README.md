@@ -92,9 +92,10 @@ bin/deploy  # rsyncs public/ to the server with the right permissions
 Sites with a contact form post it to `https://trueflux.agency/api/contact_form`
 (TrueFlux's `Api::ContactFormController`), which emails the enquiry on.
 
-  - The form's hidden `token` has to be registered in TrueFlux's encrypted
-    credentials, under `contact_form_tokens` (with the email and redirect
-    URLs for that site). An unregistered token is rejected.
+  - The form's hidden `token` comes from the site's contact form in
+    TrueFlux's admin (or the agent API), which also sets who enquiries are
+    emailed to. After submitting, the visitor is sent to the site's
+    `/thank-you` or `/error` page. An unknown token is rejected.
   - The form includes the shared Cloudflare Turnstile widget — in the site's
     template, `{% import "turnstile.html" as turnstile %}` and
     `{{ turnstile::widget() }}`. The widget only renders on domains listed
@@ -117,6 +118,55 @@ and include the shared tag in `base.html`'s `<head>`:
 ```
 
 It's only rendered by `zola build`, so local visits aren't counted.
+
+### Trade sites
+
+Websites for trades (plumbers, electricians and so on) each have their own
+design, but share the parts that have to work the same everywhere, in
+`templates/trade/`:
+
+| Partial | What it does | Use it |
+|---|---|---|
+| `head.html` | Title, description, canonical URL, noindex for the 404 page and pages with `noindex = true` under `[extra]`, sharing tags, structured data and Google Analytics | `{% include "trade/head.html" %}` in `<head>` |
+| `schema.html` | schema.org structured data for the business (`head.html` includes it) | |
+| `call_bar.html` | Call and WhatsApp buttons, tracked | `{% include "trade/call_bar.html" %}`; set `call_bar_class` first to change its class |
+| `contact_form.html` | The enquiry form, with Turnstile, tracked | `{% import "trade/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
+| `tracking.html` | Counts call and WhatsApp taps and enquiries in Google Analytics, for the monthly report. Tag any other call or WhatsApp link with `data-track=call` or `data-track=whatsapp` | `{% include "trade/tracking.html" %}` before `</body>` |
+| `icons/` | Phone and WhatsApp icons | `{% include "trade/icons/phone.html" %}` |
+| `sitemap.xml`, `robots.txt` | A sitemap leaving out `noindex` pages, and a `robots.txt` pointing at it | Symlinked in (below) |
+
+The contact form is a macro, not an include, because Tera only lets an
+include use macros imported by the page itself.
+
+They read the business's details from `[extra]` in `zola.toml`:
+
+```toml
+[extra]
+business_name = "Plumbshot"
+schema_type = "Plumber"            # schema.org type, e.g. Electrician, RoofingContractor
+phone = "+447737932693"            # E.164, for tel: links and structured data
+whatsapp = "447737932693"          # optional; no WhatsApp button without it
+whatsapp_message = "Hi, I need a plumber for"  # optional
+areas = ["Dartford", "Crayford"]   # towns covered, for structured data
+services = [{ name = "Leaks and burst pipes" }]  # or [[extra.services]] tables; name is used
+contact_form_token = "..."         # from the site's contact form in TrueFlux's admin
+og_image = "assets/images/og-image.png"  # optional; the 1200×630 share image (this is the default)
+ga_measurement_id = ""             # optional
+```
+
+The site also needs `/thank-you` and `/error` pages for the form to send
+people to.
+
+To set a trade site up, link in `bin/dev` and `bin/deploy` as in step 1 of
+[Adding a new site](#adding-a-new-site), then the whole folder, which
+brings the Turnstile and Google Analytics partials with it, and the sitemap
+and robots templates from it:
+
+```sh
+ln -s ../caddy/templates/trade templates/trade
+ln -s trade/sitemap.xml templates/sitemap.xml
+ln -s trade/robots.txt templates/robots.txt
+```
 
 ### Changing shared tooling
 
@@ -198,6 +248,7 @@ bin/dev                            # Sites' local dev script
 Caddyfile.dev                      # Local dev config bin/dev serves sites with
 bin/deploy-site                    # Sites' deploy script
 templates/                         # Shared Zola partials (Turnstile, Google Analytics)
+templates/trade/                   # Shared partials for trade sites (SEO, form, call buttons, tracking)
 .github/workflows/deploy-zola-site.yml  # Reusable CI deploy workflow sites call
 .github/known_hosts                # The static server's SSH host key
 ```
