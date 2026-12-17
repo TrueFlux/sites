@@ -190,7 +190,7 @@ There's nothing to set up on the server. Caddy serves any directory in
     wildcard DNS record already covers it, and Caddy gets its certificate
     on the first visit.
   - **A client's domain:** point its DNS at the server (a `CNAME` to
-    `static.trueflux.agency`, or an `A` record to `138.68.143.140` for an apex
+    `static.trueflux.agency`, or an `A` record to `168.144.9.109` for an apex
     domain), and set `base_url` to it. Caddy gets a certificate on the first
     visit after the first deploy. Point `www.` at the server too and it
     redirects to the bare domain.
