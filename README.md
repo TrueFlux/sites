@@ -87,86 +87,63 @@ zola build  # with the production base_url from zola.toml
 bin/deploy  # rsyncs public/ to the server with the right permissions
 ```
 
-### Contact forms
+### Shared templates
 
-Sites with a contact form post it to `https://trueflux.agency/api/contact_form`
-(TrueFlux's `Api::ContactFormController`), which emails the enquiry on.
-
-  - The form's hidden `token` comes from the site's contact form in
-    TrueFlux's admin (or the agent API), which also sets who enquiries are
-    emailed to. After submitting, the visitor is sent to the site's
-    `/thank-you` or `/error` page. An unknown token is rejected.
-  - The form includes the shared Cloudflare Turnstile widget — in the site's
-    template, `{% import "turnstile.html" as turnstile %}` and
-    `{{ turnstile::widget() }}`. The widget only renders on domains listed
-    in its Cloudflare dashboard config, so a site's domain needs adding
-    there.
-
-### Google Analytics
-
-Set the site's GA4 measurement ID in `zola.toml`:
-
-```toml
-[extra]
-ga_measurement_id = "G-XXXXXXXXXX"
-```
-
-and include the shared tag in `base.html`'s `<head>`:
-
-```
-{% include "google_analytics.html" %}
-```
-
-It's only rendered by `zola build`, so local visits aren't counted.
-
-### Trade sites
-
-Websites for trades (plumbers, electricians and so on) each have their own
-design, but share the parts that have to work the same everywhere, in
-`templates/trade/`:
+The parts every site needs to get right live in `templates/shared/`, which
+each site links in as `templates/shared` (see
+[Adding a new site](#adding-a-new-site)). Each site keeps its own design;
+these only cover what has to work the same everywhere, so a fix here
+reaches every site.
 
 | Partial | What it does | Use it |
 |---|---|---|
-| `head.html` | Title, description, canonical URL, noindex for the 404 page and pages with `noindex = true` under `[extra]`, sharing tags, structured data and Google Analytics | `{% include "trade/head.html" %}` in `<head>` |
-| `schema.html` | schema.org structured data for the business (`head.html` includes it) | |
-| `call_bar.html` | Call and WhatsApp buttons, tracked | `{% include "trade/call_bar.html" %}`; set `call_bar_class` first to change its class |
-| `contact_form.html` | The enquiry form, with Turnstile, tracked | `{% import "trade/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
-| `tracking.html` | Counts call and WhatsApp taps and enquiries in Google Analytics, for the monthly report. Tag any other call or WhatsApp link with `data-track=call` or `data-track=whatsapp` | `{% include "trade/tracking.html" %}` before `</body>` |
-| `icons/` | Phone and WhatsApp icons | `{% include "trade/icons/phone.html" %}` |
-| `sitemap.xml`, `robots.txt` | A sitemap leaving out `noindex` pages, and a `robots.txt` pointing at it | Symlinked in (below) |
+| `head.html` | Title, description, canonical URL, noindex, hreflang links, sharing tags, structured data and Google Analytics | `{% include "shared/head.html" %}` in `<head>` |
+| `schema.html` | schema.org structured data for the site's organisation, built from `zola.toml` | `head.html` includes it when `schema_type` is set |
+| `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
+| `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
+| `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
+| `icons/` | Phone and WhatsApp icons | `{% include "shared/icons/phone.html" %}` |
+| `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |
+| `turnstile.html`, `google_analytics.html` | The Turnstile widget and the Analytics tag, used by the partials above | |
 
-The contact form is a macro, not an include, because Tera only lets an
-include use macros imported by the page itself.
+Each partial's comment documents its options. They read the site's
+details from `zola.toml`. If a required one is missing, the build fails and
+says which, rather than falling back to a default.
 
-They read the business's details from `[extra]` in `zola.toml`:
+| Key | Needed | What |
+|---|---|---|
+| `title` | Required | The title for pages without their own |
+| `description` | Required | The description for pages without their own |
+| `[extra] site_name` | Required | Added to page titles that don't include it |
+| `[extra] og_image` | Required, unless the template sets `og_image` | The 1200×630 share image, a path in `static/`. The build fails if the file doesn't exist. A template can instead set `og_image` to an image's URL before including `head.html`, e.g. one made with `resize_image` |
+| `[extra] contact_form_token` | Required for the contact form | From the site's contact form in TrueFlux's admin |
+| `[extra] phone` | Required for the call bar | Phone number, in E.164 (`+44...`); also added to the structured data |
+| `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
+| `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
+| `[extra] email`, `areas`, `locality`, `languages`, `same_as`, `services` | Optional | Added to the structured data when set (see `schema.html`) |
+| `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
 
-```toml
-[extra]
-business_name = "Plumbshot"
-schema_type = "Plumber"            # schema.org type, e.g. Electrician, RoofingContractor
-phone = "+447737932693"            # E.164, for tel: links and structured data
-whatsapp = "447737932693"          # optional; no WhatsApp button without it
-whatsapp_message = "Hi, I need a plumber for"  # optional
-areas = ["Dartford", "Crayford"]   # towns covered, for structured data
-services = [{ name = "Leaks and burst pipes" }]  # or [[extra.services]] tables; name is used
-contact_form_token = "..."         # from the site's contact form in TrueFlux's admin
-og_image = "assets/images/og-image.png"  # optional; the 1200×630 share image (this is the default)
-ga_measurement_id = ""             # optional
-```
+Pages with `noindex = true` under `[extra]` in their front matter, and the
+404 page, are kept out of search results and the sitemap. Mark a site's
+thank-you and error pages that way.
 
-The site also needs `/thank-you` and `/error` pages for the form to send
-people to.
+#### Contact forms
 
-To set a trade site up, link in `bin/dev` and `bin/deploy` as in step 1 of
-[Adding a new site](#adding-a-new-site), then the whole folder, which
-brings the Turnstile and Google Analytics partials with it, and the sitemap
-and robots templates from it:
+The form posts to `https://trueflux.agency/api/contact_form` (TrueFlux's
+`Api::ContactFormController`), which emails the enquiry on.
 
-```sh
-ln -s ../caddy/templates/trade templates/trade
-ln -s trade/sitemap.xml templates/sitemap.xml
-ln -s trade/robots.txt templates/robots.txt
-```
+  - Its `token` comes from the site's contact form in TrueFlux's admin (or
+    the agent API), which also sets who enquiries are emailed to. After
+    submitting, the visitor is sent to the site's `/thank-you` or `/error`
+    page. An unknown token is rejected.
+  - The macro fixes the field names, limits, endpoint and Turnstile widget,
+    which the endpoint depends on. Its labels, button text and class can be
+    changed, e.g. for another language, and `labels=false` shows the labels
+    as placeholders instead.
+  - It's a macro rather than an include because Tera only lets an include
+    use macros imported by the page itself.
+  - The Turnstile widget only renders on domains listed in its Cloudflare
+    dashboard config, so a new site's domain needs adding there.
 
 ### Changing shared tooling
 
@@ -204,8 +181,9 @@ In the site's repo:
    git submodule add ../sites.git caddy
    ln -s ../caddy/bin/dev bin/dev
    ln -s ../caddy/bin/deploy-site bin/deploy
-   ln -s ../caddy/templates/turnstile.html templates/turnstile.html
-   ln -s ../caddy/templates/google_analytics.html templates/google_analytics.html
+   ln -s ../caddy/templates/shared templates/shared
+   ln -s shared/sitemap.xml templates/sitemap.xml
+   ln -s shared/robots.txt templates/robots.txt
    ```
 
 2. Set `base_url` in `zola.toml` to the site's own domain — it's where
@@ -247,8 +225,7 @@ bin/deploy                         # Deploys this repo's Caddy config to the ser
 bin/dev                            # Sites' local dev script
 Caddyfile.dev                      # Local dev config bin/dev serves sites with
 bin/deploy-site                    # Sites' deploy script
-templates/                         # Shared Zola partials (Turnstile, Google Analytics)
-templates/trade/                   # Shared partials for trade sites (SEO, form, call buttons, tracking)
+templates/shared/                  # Zola partials every site shares (head, structured data, contact form, tracking)
 .github/workflows/deploy-zola-site.yml  # Reusable CI deploy workflow sites call
 .github/known_hosts                # The static server's SSH host key
 ```
