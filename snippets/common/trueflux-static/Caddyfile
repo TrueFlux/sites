@@ -30,6 +30,10 @@
   # to work, or it redirects to the Caddy expression literal.
   @trailing_slash path_regexp without_trailing_slash ^(.+)/$
 
+  # Search engines look for the sitemap at exactly /sitemap.xml (and
+  # robots.txt points there), so it's the one XML URL served as-is.
+  @sitemap path /sitemap.xml
+
   # I go through quite a workaround process to allow clean URLs, and
   # disallow the dirty equivalents.
   #
@@ -40,6 +44,8 @@
 
   # `route` creates order-dependence between directives
   route {
+    file_server @sitemap
+
     # Redirect directory URLs (trailing slash) to file versions
     #
     # TODO: don't redirect if file request fails. This seems like it
