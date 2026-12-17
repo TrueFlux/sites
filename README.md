@@ -78,7 +78,8 @@ the scheme, `resize_image` and multilingual URLs come out malformed.
 Push to the site's default branch. GitHub Actions builds the site and
 deploys it to the domain in `zola.toml`'s `base_url`.
 
-To deploy by hand instead (needs SSH access to the server):
+To deploy by hand instead (needs the `deploy` user's SSH key loaded in your
+SSH agent):
 
 ```sh
 zola build  # with the production base_url from zola.toml
@@ -231,12 +232,12 @@ would disagree.
 
 ### Deploying
 
-`bin/deploy-site` rsyncs the built `public/` to the static server, taking the
-domain from `base_url` in the site's `zola.toml` — that's both the SSH host
-and the `/usr/share/caddy/<domain>` directory it's served from, so every site
-needs its own domain. In CI (`CI=true`) it connects as the `deploy` user.
+`bin/deploy-site` rsyncs the built `public/` to the static server, connecting
+as `deploy@static.trueflux.agency`. It takes the domain from `base_url` in the
+site's `zola.toml`, which names the `/usr/share/caddy/<domain>` directory the
+site is served from, so every site needs its own domain. `bin/deploy`
+connects the same way to deploy this repo's Caddy config.
 
 The reusable `deploy-zola-site.yml` workflow pins the Zola version, checks
 out the site (with LFS and submodules), builds it and runs its `bin/deploy`.
-The server's host key is in `.github/known_hosts`, under a `*` pattern since
-every site's domain points at the same server.
+The server's host key is in `.github/known_hosts`.
