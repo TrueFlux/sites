@@ -211,6 +211,17 @@ templates/                         # Shared Zola partials (Turnstile, Google Ana
 .github/known_hosts                # The static server's SSH host key
 ```
 
+### Building the server
+
+`server/setup.sh` builds the static server from a fresh Debian 13 droplet.
+Paste it into the droplet's **User data** when creating it, and it runs once
+on first boot (logged to `/var/log/cloud-init-output.log`). It installs
+Caddy's official package with the Cloudflare DNS plugin, creates the `phil`
+(admin, SSH key only, full sudo) and `deploy` (may only reload Caddy) users,
+turns off password and root logins, sets up a firewall allowing SSH and
+web traffic only, and turns on automatic security updates. Then deploy this
+repo's Caddy config and each site as usual.
+
 ### Local development
 
 `bin/dev` runs `zola build --base-url http://<host>` and then
