@@ -39,11 +39,23 @@ jobs:
           submodules: true
       - name: Build
         run: zola build
+      # The server's host key comes from the latest sites master, not the
+      # site's pinned caddy submodule, so moving or rebuilding the server
+      # only needs .github/known_hosts updating here, not a submodule bump in
+      # every site.
+      - name: Get the server's host key
+        uses: actions/checkout@v6
+        with:
+          repository: TrueFlux/sites
+          ref: master
+          path: .trueflux-sites
+          sparse-checkout: .github/known_hosts
+          sparse-checkout-cone-mode: false
       - name: Setup credentials
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${{ secrets.ssh_private_key }}" > ~/.ssh/id_ed25519
-          cp caddy/.github/known_hosts ~/.ssh/known_hosts
+          cp .trueflux-sites/.github/known_hosts ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
       - name: Deploy
         run: env LC_ALL=POSIX bin/deploy
