@@ -270,4 +270,6 @@ connects the same way to deploy this repo's Caddy config.
 
 The reusable `deploy-zola-site.yml` workflow pins the Zola version, checks
 out the site (with LFS and submodules), builds it and runs its `bin/deploy`.
-The server's host key is in `.github/known_hosts`.
+The server's host key is in `.github/known_hosts`. The workflow always
+reads it from this repo's latest `master`, not the site's pinned `caddy`
+submodule, so a new server only needs this file updating.
