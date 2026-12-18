@@ -14,9 +14,11 @@ jobs:
         run: brew install rsync
       - uses: actions/checkout@v6
       - name: Setup credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.TRUEFLUX_SITES_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           cp .github/known_hosts ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
       - name: Deploy

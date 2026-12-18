@@ -201,11 +201,13 @@ In the site's repo:
    jobs:
      deploy:
        uses: TrueFlux/sites/.github/workflows/deploy-zola-site.yml@master
-       secrets:
-         ssh_private_key: ${{ secrets.<SITE>_SSH_PRIVATE_KEY }}
+       secrets: inherit
    ```
 
-   and add the `deploy` user's private key as that repo secret.
+   There's no secret to add: `secrets: inherit` passes on the TrueFlux
+   organisation's `DEPLOY_SSH_PRIVATE_KEY` secret, the `deploy` user's
+   private key, which the shared workflow deploys with. If the secret is
+   limited to selected repositories, add the new repo to its list.
 
 4. Use the same `.gitignore` as the other sites (Git won't follow a
    symlinked one):
