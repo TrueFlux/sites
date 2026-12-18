@@ -101,6 +101,7 @@ reaches every site.
 | `schema.html` | schema.org structured data for the site's organisation, built from `zola.toml` | `head.html` includes it when `schema_type` is set |
 | `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
+| `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone and WhatsApp icons | `{% include "shared/icons/phone.html" %}` |
 | `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |
@@ -118,6 +119,7 @@ says which, rather than falling back to a default.
 | `[extra] og_image` | Required, unless the template sets `og_image` | The 1200×630 share image, a path in `static/`. The build fails if the file doesn't exist. A template can instead set `og_image` to an image's URL before including `head.html`, e.g. one made with `resize_image` |
 | `[extra] contact_form_token` | Required for the contact form | From the site's contact form in TrueFlux's admin |
 | `[extra] phone` | Required for the call bar | Phone number, in E.164 (`+44...`); also added to the structured data |
+| `[extra] demo` | Optional | `true` while the site is a demo: the banner shows, and every page is kept out of search results and the sitemap. Going live is removing it |
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
 | `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
 | `[extra] email`, `areas`, `locality`, `languages`, `same_as`, `services` | Optional | Added to the structured data when set (see `schema.html`) |
