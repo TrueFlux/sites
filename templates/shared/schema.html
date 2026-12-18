@@ -1,0 +1,47 @@
+{#- schema.org structured data for the organisation behind the site.
+    head.html includes it when schema_type is set under [extra] in
+    zola.toml. Any of these other [extra] keys that are set are added;
+    leave out what doesn't apply:
+
+      schema_type  the schema.org type, e.g. Plumber,
+                   HomeAndConstructionBusiness, NGO, OnlineStore
+      phone        phone number, in E.164 (+44...)
+      email        email address
+      areas        list of towns or areas served
+      locality     where it's based, for its address
+      languages    list of language codes it works in
+      same_as      list of its profiles elsewhere, e.g. its Etsy shop
+      services     list of tables with a name each (or [[extra.services]]) #}
+{%- set site = config.extra %}
+		<script type=application/ld+json>
+		{
+			"@context": "https://schema.org",
+			"@type": {{ site.schema_type | json_encode | safe }},
+			"@id": {{ config.base_url ~ "/#organization" | json_encode | safe }},
+			"name": {{ site.site_name | json_encode | safe }},
+			"description": {{ config.description | json_encode | safe }},
+			"url": {{ config.base_url ~ "/" | json_encode | safe }},
+			"image": {{ og_image | json_encode | safe }}
+			{%- if site.phone %},
+			"telephone": {{ site.phone | json_encode | safe }}
+			{%- endif %}
+			{%- if site.email %},
+			"email": {{ site.email | json_encode | safe }}
+			{%- endif %}
+			{%- if site.areas %},
+			"areaServed": [{% for area in site.areas %}{"@type": "City", "name": {{ area | json_encode | safe }}}{% if not loop.last %}, {% endif %}{% endfor %}]
+			{%- endif %}
+			{%- if site.locality %},
+			"address": {"@type": "PostalAddress", "addressLocality": {{ site.locality | json_encode | safe }}, "addressCountry": "GB"}
+			{%- endif %}
+			{%- if site.languages %},
+			"availableLanguage": {{ site.languages | json_encode | safe }}
+			{%- endif %}
+			{%- if site.same_as %},
+			"sameAs": {{ site.same_as | json_encode | safe }}
+			{%- endif %}
+			{%- if site.services %},
+			"knowsAbout": [{% for service in site.services %}{{ service.name | json_encode | safe }}{% if not loop.last %}, {% endif %}{% endfor %}]
+			{%- endif %}
+		}
+		</script>

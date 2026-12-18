@@ -7,10 +7,7 @@
    Only rendered by `zola build`, so local `zola serve` visits aren't
    counted, and renders nothing if the ID isn't set.
 
-   Symlinked in as templates/google_analytics.html by each consuming site,
-   same as turnstile.html, and included in the site's <head>:
-
-     {% include "google_analytics.html" %} #}
+   head.html includes it. #}
 {% if config.extra.ga_measurement_id and config.mode == "build" %}
 		<script async src="https://www.googletagmanager.com/gtag/js?id={{ config.extra.ga_measurement_id }}"></script>
 		<script>
