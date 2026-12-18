@@ -5,18 +5,15 @@ name: Deploy Zola site
 #   jobs:
 #     deploy:
 #       uses: TrueFlux/sites/.github/workflows/deploy-zola-site.yml@master
-#       secrets:
-#         ssh_private_key: ${{ secrets.<SITE>_SSH_PRIVATE_KEY }}
+#       secrets: inherit
 #
 # Builds the calling repo and runs its bin/deploy (symlinked to this repo's
-# bin/deploy-site, via the caddy submodule).
+# bin/deploy-site, via the caddy submodule). It deploys with the deploy
+# user's key from the TrueFlux organisation's DEPLOY_SSH_PRIVATE_KEY secret,
+# which `secrets: inherit` passes on, so a site needs no secret of its own.
 
 on:
   workflow_call:
-    secrets:
-      ssh_private_key:
-        description: Private key for the server's deploy user
-        required: true
 
 jobs:
   deploy:
@@ -52,9 +49,15 @@ jobs:
           sparse-checkout: .github/known_hosts
           sparse-checkout-cone-mode: false
       - name: Setup credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
         run: |
+          if [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "No deploy key: add 'secrets: inherit' to the site's deploy workflow, and check the TrueFlux organisation's DEPLOY_SSH_PRIVATE_KEY secret is available to this repo." >&2
+            exit 1
+          fi
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.ssh_private_key }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           cp .trueflux-sites/.github/known_hosts ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
       - name: Deploy
