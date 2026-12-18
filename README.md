@@ -87,36 +87,63 @@ zola build  # with the production base_url from zola.toml
 bin/deploy  # rsyncs public/ to the server with the right permissions
 ```
 
-### Contact forms
+### Shared templates
 
-Sites with a contact form post it to `https://trueflux.agency/api/contact_form`
-(TrueFlux's `Api::ContactFormController`), which emails the enquiry on.
+The parts every site needs to get right live in `templates/shared/`, which
+each site links in as `templates/shared` (see
+[Adding a new site](#adding-a-new-site)). Each site keeps its own design;
+these only cover what has to work the same everywhere, so a fix here
+reaches every site.
 
-  - The form's hidden `token` has to be registered in TrueFlux's encrypted
-    credentials, under `contact_form_tokens` (with the email and redirect
-    URLs for that site). An unregistered token is rejected.
-  - The form includes the shared Cloudflare Turnstile widget — in the site's
-    template, `{% import "turnstile.html" as turnstile %}` and
-    `{{ turnstile::widget() }}`. The widget only renders on domains listed
-    in its Cloudflare dashboard config, so a site's domain needs adding
-    there.
+| Partial | What it does | Use it |
+|---|---|---|
+| `head.html` | Title, description, canonical URL, noindex, hreflang links, sharing tags, structured data and Google Analytics | `{% include "shared/head.html" %}` in `<head>` |
+| `schema.html` | schema.org structured data for the site's organisation, built from `zola.toml` | `head.html` includes it when `schema_type` is set |
+| `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
+| `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
+| `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
+| `icons/` | Phone and WhatsApp icons | `{% include "shared/icons/phone.html" %}` |
+| `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |
+| `turnstile.html`, `google_analytics.html` | The Turnstile widget and the Analytics tag, used by the partials above | |
 
-### Google Analytics
+Each partial's comment documents its options. They read the site's
+details from `zola.toml`. If a required one is missing, the build fails and
+says which, rather than falling back to a default.
 
-Set the site's GA4 measurement ID in `zola.toml`:
+| Key | Needed | What |
+|---|---|---|
+| `title` | Required | The title for pages without their own |
+| `description` | Required | The description for pages without their own |
+| `[extra] site_name` | Required | Added to page titles that don't include it |
+| `[extra] og_image` | Required, unless the template sets `og_image` | The 1200×630 share image, a path in `static/`. The build fails if the file doesn't exist. A template can instead set `og_image` to an image's URL before including `head.html`, e.g. one made with `resize_image` |
+| `[extra] contact_form_token` | Required for the contact form | From the site's contact form in TrueFlux's admin |
+| `[extra] phone` | Required for the call bar | Phone number, in E.164 (`+44...`); also added to the structured data |
+| `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
+| `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
+| `[extra] email`, `areas`, `locality`, `languages`, `same_as`, `services` | Optional | Added to the structured data when set (see `schema.html`) |
+| `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
 
-```toml
-[extra]
-ga_measurement_id = "G-XXXXXXXXXX"
-```
+Pages with `noindex = true` under `[extra]` in their front matter, and the
+404 page, are kept out of search results and the sitemap. Mark a site's
+thank-you and error pages that way.
 
-and include the shared tag in `base.html`'s `<head>`:
+#### Contact forms
 
-```
-{% include "google_analytics.html" %}
-```
+The form posts to `https://trueflux.agency/api/contact_form` (TrueFlux's
+`Api::ContactFormController`), which emails the enquiry on.
 
-It's only rendered by `zola build`, so local visits aren't counted.
+  - Its `token` comes from the site's contact form in TrueFlux's admin (or
+    the agent API), which also sets who enquiries are emailed to. After
+    submitting, the visitor is sent to the site's `/thank-you` or `/error`
+    page. An unknown token is rejected.
+  - The macro fixes the field names, limits, endpoint and Turnstile widget,
+    which the endpoint depends on. Its labels, button text and class can be
+    changed, e.g. for another language, and `labels=false` shows the labels
+    as placeholders instead.
+  - It's a macro rather than an include because Tera only lets an include
+    use macros imported by the page itself.
+  - The Turnstile widget only renders on domains listed in its Cloudflare
+    dashboard config, so a new site's domain needs adding there.
 
 ### Changing shared tooling
 
@@ -140,7 +167,7 @@ There's nothing to set up on the server. Caddy serves any directory in
     wildcard DNS record already covers it, and Caddy gets its certificate
     on the first visit.
   - **A client's domain:** point its DNS at the server (a `CNAME` to
-    `static.trueflux.agency`, or an `A` record to `138.68.143.140` for an apex
+    `static.trueflux.agency`, or an `A` record to `168.144.9.109` for an apex
     domain), and set `base_url` to it. Caddy gets a certificate on the first
     visit after the first deploy. Point `www.` at the server too and it
     redirects to the bare domain.
@@ -154,8 +181,9 @@ In the site's repo:
    git submodule add ../sites.git caddy
    ln -s ../caddy/bin/dev bin/dev
    ln -s ../caddy/bin/deploy-site bin/deploy
-   ln -s ../caddy/templates/turnstile.html templates/turnstile.html
-   ln -s ../caddy/templates/google_analytics.html templates/google_analytics.html
+   ln -s ../caddy/templates/shared templates/shared
+   ln -s shared/sitemap.xml templates/sitemap.xml
+   ln -s shared/robots.txt templates/robots.txt
    ```
 
 2. Set `base_url` in `zola.toml` to the site's own domain — it's where
@@ -197,7 +225,7 @@ bin/deploy                         # Deploys this repo's Caddy config to the ser
 bin/dev                            # Sites' local dev script
 Caddyfile.dev                      # Local dev config bin/dev serves sites with
 bin/deploy-site                    # Sites' deploy script
-templates/                         # Shared Zola partials (Turnstile, Google Analytics)
+templates/shared/                  # Zola partials every site shares (head, structured data, contact form, tracking)
 .github/workflows/deploy-zola-site.yml  # Reusable CI deploy workflow sites call
 .github/known_hosts                # The static server's SSH host key
 ```

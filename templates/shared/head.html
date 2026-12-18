@@ -1,0 +1,69 @@
+{#- Search engine and sharing tags, structured data and Google Analytics,
+    for the site's <head>. The site's own base template adds the charset,
+    viewport, stylesheets, fonts and favicon around it:
+
+      {% include "shared/head.html" %}
+
+    Reads from zola.toml (the build fails with a message if a required one
+    is missing):
+
+      title             required: the title for pages without their own
+      description       required: the description for pages without their own
+      [extra] site_name required: added to page titles that don't include it
+      [extra] og_image  the share image (1200×630), a path in static/; the
+                        build fails if the file doesn't exist. Required
+                        unless the template sets og_image to an image's URL
+                        before the include, e.g. one made with resize_image
+
+    plus the keys schema.html reads, and ga_measurement_id for Google
+    Analytics (optional). Set twitter_card to "summary" before the include
+    for a small share card; it's a large one otherwise.
+
+    Pages with `noindex = true` under [extra] in their front matter, and the
+    404 page, are kept out of search results and the sitemap. Translations
+    of the page get hreflang links. #}
+{%- set site = config.extra %}
+{%- if not config.title %}{{ throw(message="shared/head.html: set title in zola.toml") }}{% endif %}
+{%- if not config.description %}{{ throw(message="shared/head.html: set description in zola.toml") }}{% endif %}
+{%- if not site.site_name %}{{ throw(message="shared/head.html: set site_name under [extra] in zola.toml") }}{% endif %}
+{%- set current = page | default(value=section | default(value=false)) %}
+{%- set seo_title = current.title | default(value=config.title) %}
+{%- if seo_title is not containing(site.site_name) %}
+	{%- set seo_title = seo_title ~ " | " ~ site.site_name %}
+{%- endif %}
+{%- set seo_description = current.description | default(value=config.description) %}
+{%- if not og_image %}
+	{%- if not site.og_image %}{{ throw(message="shared/head.html: set og_image under [extra] in zola.toml, or set og_image before including it") }}{% endif %}
+	{#- cachebust makes get_url fail if the file doesn't exist. #}
+	{%- set og_image = get_url(path=site.og_image, cachebust=true) %}
+{%- endif %}
+		<title>{{ seo_title }}</title>
+		<meta name=description content="{{ seo_description }}">
+		{%- if current_url %}
+		<link rel=canonical href="{{ current_url | safe }}">
+		{%- endif %}
+		{#- The 404 page is the only one rendered without a page or section. #}
+		{%- if not current or current.extra.noindex %}
+		<meta name=robots content=noindex>
+		{%- endif %}
+		{%- if current and current.translations | length > 1 %}
+		{%- for translation in current.translations %}
+		<link rel=alternate hreflang="{{ translation.lang }}" href="{{ translation.permalink | safe }}">
+		{%- endfor %}
+		<link rel=alternate hreflang=x-default href="{{ config.base_url | safe }}">
+		{%- endif %}
+
+		<meta property=og:type content=website>
+		<meta property=og:site_name content="{{ site.site_name }}">
+		<meta property=og:title content="{{ seo_title }}">
+		<meta property=og:description content="{{ seo_description }}">
+		{%- if current_url %}
+		<meta property=og:url content="{{ current_url | safe }}">
+		{%- endif %}
+		<meta property=og:image content="{{ og_image | safe }}">
+		<meta name=twitter:card content="{{ twitter_card | default(value='summary_large_image') }}">
+		{%- if site.schema_type %}
+
+		{% include "shared/schema.html" %}
+		{%- endif %}
+		{%- include "shared/google_analytics.html" %}

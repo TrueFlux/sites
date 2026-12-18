@@ -1,0 +1,22 @@
+{#- Call and WhatsApp buttons, tracked. On a mobile-first site they usually
+    sit fixed at the bottom of the screen; where and how they look is up to
+    the site's stylesheet. The bar's class can be set before the include:
+
+      {% set call_bar_class = "action-bar" %}
+      {% include "shared/call_bar.html" %}
+
+    Each link has a .call or .whatsapp class, and an icon. Reads from
+    [extra] in zola.toml (the build fails if phone is missing):
+
+      phone             required: the number to call, in E.164 (+44...)
+      whatsapp          the WhatsApp number, without the +; no WhatsApp
+                        button without it
+      whatsapp_message  text to start the WhatsApp message with #}
+{%- set site = config.extra %}
+{%- if not site.phone %}{{ throw(message="shared/call_bar.html: set phone under [extra] in zola.toml") }}{% endif %}
+		<nav class="{{ call_bar_class | default(value='call-bar') }}" aria-label="Contact {{ site.site_name }}">
+			<a class=call href="tel:{{ site.phone }}" data-track=call>{% include "shared/icons/phone.html" %}Call</a>
+			{%- if site.whatsapp %}
+			<a class=whatsapp href="https://wa.me/{{ site.whatsapp }}{% if site.whatsapp_message %}?text={{ site.whatsapp_message | urlencode }}{% endif %}" data-track=whatsapp>{% include "shared/icons/whatsapp.html" %}WhatsApp</a>
+			{%- endif %}
+		</nav>

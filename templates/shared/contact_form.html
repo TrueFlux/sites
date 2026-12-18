@@ -1,0 +1,56 @@
+{#- Contact form, posting to TrueFlux's contact form endpoint
+    (Api::ContactFormController) with the site's token, which TrueFlux's
+    admin (or the agent API) issues for the site. Enquiries are emailed to
+    the form's recipients, and the visitor is sent to the site's /thank-you
+    or /error page, so the site needs both. Submissions are tracked as
+    enquiry_submit (see tracking.html).
+
+    A macro rather than an include, because Tera only lets an include use
+    macros (here, the Turnstile widget) imported by the page itself. Import
+    it at the top of the page's template, after any extends:
+
+      {% import "shared/contact_form.html" as contact_form %}
+
+    and call it where the form goes:
+
+      {{ contact_form::form(token=config.extra.contact_form_token) }}
+
+    The token is required: the build fails if it's empty.
+
+    The field names, limits, endpoint and Turnstile widget are fixed, since
+    the endpoint depends on them. The wording can be changed with these
+    optional arguments, e.g. for another language:
+
+      name, email, phone, message  the fields' labels (may contain HTML,
+                                   e.g. to style "(optional)")
+      message_placeholder          example text for the message box
+      submit                       the button's text
+      button_class                 the button's class
+      labels                       false to show the labels as placeholders
+                                   inside the fields instead (they stay as
+                                   aria-labels for screen readers), so
+                                   plain text only
+
+    Its look is up to the site's stylesheet; the form has the contact-form
+    class. #}
+{%- import "shared/turnstile.html" as turnstile %}
+
+{% macro form(token, name="Name", email="Email", phone="Phone (optional)", message="Message", message_placeholder="", submit="Send message", button_class="", labels=true) %}
+	{%- if not token %}{{ throw(message="shared/contact_form.html: the form's token is empty; set contact_form_token under [extra] in zola.toml") }}{% endif %}
+	<form class=contact-form action=https://trueflux.agency/api/contact_form method=post data-track-form>
+		<input type=hidden name=token value="{{ token }}">
+		{%- if labels %}
+		<label>{{ name | safe }} <input type=text name=name autocomplete=name required minlength=2></label>
+		<label>{{ email | safe }} <input type=email name=email autocomplete=email required></label>
+		<label>{{ phone | safe }} <input type=tel name=contact_number autocomplete=tel maxlength=50></label>
+		<label>{{ message | safe }} <textarea name=message required minlength=10 maxlength=5000 rows=5{% if message_placeholder %} placeholder="{{ message_placeholder }}"{% endif %}></textarea></label>
+		{%- else %}
+		<input type=text name=name autocomplete=name required minlength=2 placeholder="{{ name }}" aria-label="{{ name }}">
+		<input type=email name=email autocomplete=email required placeholder="{{ email }}" aria-label="{{ email }}">
+		<input type=tel name=contact_number autocomplete=tel maxlength=50 placeholder="{{ phone }}" aria-label="{{ phone }}">
+		<textarea name=message required minlength=10 maxlength=5000 rows=5 placeholder="{% if message_placeholder %}{{ message_placeholder }}{% else %}{{ message }}{% endif %}" aria-label="{{ message }}"></textarea>
+		{%- endif %}
+		{{ turnstile::widget() }}
+		<input type=submit value="{{ submit }}"{% if button_class %} class="{{ button_class }}"{% endif %}>
+	</form>
+{% endmacro form %}

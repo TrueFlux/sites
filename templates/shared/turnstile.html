@@ -7,8 +7,8 @@
    in its Cloudflare Turnstile dashboard config — adding a new site here
    means adding its domain there too, or the widget won't render for it.
 
-   Symlinked in as templates/turnstile.html by each consuming site, same
-   as bin/dev. #}
+   contact_form.html uses it; a site with its own form can import it as
+   "shared/turnstile.html". #}
 {% macro widget() %}
 	<script src=https://challenges.cloudflare.com/turnstile/v0/api.js async defer></script>
 	<div class=cf-turnstile data-sitekey=0x4AAAAAAEHHzJZAwJS2lmW1></div>
