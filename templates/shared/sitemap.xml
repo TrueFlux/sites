@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{#- A demo (demo = true under [extra]) lists nothing: it's kept out of
+    search results. Zola doesn't give the sitemap template `config`, so it
+    reads zola.toml itself. #}
+{%- set site_config = load_data(path="zola.toml", format="toml") %}
+{%- if not site_config.extra.demo | default(value=false) %}
 {%- for entry in entries %}{% if not entry.extra or not entry.extra.noindex %}
 	<url>
 		<loc>{{ entry.permalink | escape_xml | safe }}</loc>
@@ -8,4 +13,5 @@
 		{%- endif %}
 	</url>
 {%- endif %}{% endfor %}
+{%- endif %}
 </urlset>

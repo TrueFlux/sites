@@ -20,7 +20,9 @@
     for a small share card; it's a large one otherwise.
 
     Pages with `noindex = true` under [extra] in their front matter, and the
-    404 page, are kept out of search results and the sitemap. Translations
+    404 page, are kept out of search results and the sitemap. So is every
+    page of a demo, a site with `demo = true` under [extra] in zola.toml
+    (see demo_banner.html). Translations
     of the page get hreflang links. #}
 {%- set site = config.extra %}
 {%- if not config.title %}{{ throw(message="shared/head.html: set title in zola.toml") }}{% endif %}
@@ -43,7 +45,7 @@
 		<link rel=canonical href="{{ current_url | safe }}">
 		{%- endif %}
 		{#- The 404 page is the only one rendered without a page or section. #}
-		{%- if not current or current.extra.noindex %}
+		{%- if site.demo or not current or current.extra.noindex %}
 		<meta name=robots content=noindex>
 		{%- endif %}
 		{%- if current and current.translations | length > 1 %}
