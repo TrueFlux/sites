@@ -1,0 +1,17 @@
+{#- A banner across the top of a demo: a site built to show a prospect
+    before they've bought it. Set `demo = true` under [extra] in zola.toml,
+    and include this first thing in <body>:
+
+      {% include "shared/demo_banner.html" %}
+
+    It shows nothing on a site without `demo = true`, and head.html and the
+    sitemap keep every page of a demo out of search results. Going live is
+    removing `demo = true`.
+
+    It has its own styles, so it looks the same on every demo; the site's
+    stylesheet can override .demo-banner. #}
+{%- if config.extra.demo %}
+		<div class=demo-banner role=note style="position:relative;z-index:1000;margin:0;padding:.6rem 1rem;background:#111;color:#fff;font:500 .9rem/1.4 system-ui,sans-serif;text-align:center">
+			Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency style="color:inherit;text-decoration:underline">TrueFlux</a>
+		</div>
+{%- endif %}
