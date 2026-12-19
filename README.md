@@ -101,6 +101,7 @@ reaches every site.
 | `schema.html` | schema.org structured data for the site's organisation, built from `zola.toml` | `head.html` includes it when `schema_type` is set |
 | `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
+| `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
 | `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone and WhatsApp icons | `{% include "shared/icons/phone.html" %}` |
@@ -123,6 +124,7 @@ says which, rather than falling back to a default.
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
 | `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
 | `[extra] email`, `areas`, `locality`, `languages`, `same_as`, `services` | Optional | Added to the structured data when set (see `schema.html`) |
+| `[extra] google_place_id`, `google_reviews_key` | Required for Google reviews | The business's Google place id, and a browser key for the Places API (New), restricted to the sites' addresses. Google's terms don't allow copying reviews or ratings into the site, so the partial loads them live |
 | `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
 
 Pages with `noindex = true` under `[extra]` in their front matter, and the

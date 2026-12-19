@@ -1,0 +1,79 @@
+{#- The business's Google rating and up to five reviews, loaded live in the
+    visitor's browser from the Places API, as Google's terms require:
+    reviews and ratings can't be copied into the site, only the place id
+    can be kept. Shown with the attribution, links and notices Google's
+    Places policies ask for. Nothing loads until the section is near the
+    screen, since each load is billed.
+
+      {% include "shared/google_reviews.html" %}
+
+    Until the reviews load, or if they can't, it shows a link to read them
+    on Google Maps. How it looks is up to the site's stylesheet; the
+    classes are .google-reviews and its children below. Reads from [extra]
+    in zola.toml (the build fails if either is missing):
+
+      google_place_id     the business's Google place id
+      google_reviews_key  a browser API key for the Places API (New),
+                          restricted to the sites' addresses #}
+{%- set site = config.extra %}
+{%- if not site.google_place_id %}{{ throw(message="shared/google_reviews.html: set google_place_id under [extra] in zola.toml") }}{% endif %}
+{%- if not site.google_reviews_key %}{{ throw(message="shared/google_reviews.html: set google_reviews_key under [extra] in zola.toml") }}{% endif %}
+		<div class="google-reviews" data-place-id="{{ site.google_place_id }}" data-key="{{ site.google_reviews_key }}">
+			<p class="google-reviews-summary"><a href="https://www.google.com/maps/place/?q=place_id:{{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">Read {{ site.site_name }}'s reviews on Google Maps</a></p>
+			<ol class="google-reviews-list" hidden></ol>
+			<p class="google-reviews-notes" hidden>Most relevant first, as Google Maps orders them. Google doesn't verify reviews, but <a href="https://support.google.com/contributionpolicy/answer/7400114" rel="noopener" target="_blank">removes fake ones</a> when it finds them.</p>
+			<p class="google-reviews-attribution" hidden><span translate="no" style="font: 400 12px Roboto, Arial, sans-serif; color: #5e5e5e; white-space: nowrap">Google Maps</span></p>
+		</div>
+		<script>
+		(function () {
+			var box = document.querySelector(".google-reviews");
+			if (!box || !window.fetch) return;
+			var el = function (tag, props, children) {
+				var node = document.createElement(tag);
+				Object.keys(props || {}).forEach(function (key) { node[key] = props[key]; });
+				(children || []).forEach(function (child) { if (child) node.append(child); });
+				return node;
+			};
+			var link = function (href, text) { return el("a", { href: href, textContent: text, rel: "noopener", target: "_blank" }); };
+			var load = function () {
+				var url = "https://places.googleapis.com/v1/places/" + encodeURIComponent(box.dataset.placeId) +
+					"?fields=rating,userRatingCount,reviews,googleMapsUri&languageCode=en-GB&key=" + encodeURIComponent(box.dataset.key);
+				fetch(url).then(function (response) { return response.ok ? response.json() : null; }).then(function (place) {
+					if (!place || !place.rating) return;
+					var summary = box.querySelector(".google-reviews-summary");
+					summary.replaceChildren(
+						el("strong", { textContent: place.rating.toFixed(1) + " ★" }),
+						" from " + place.userRatingCount + " Google review" + (place.userRatingCount === 1 ? "" : "s") + " · ",
+						link(place.googleMapsUri, "Read them all on Google Maps")
+					);
+					var list = box.querySelector(".google-reviews-list");
+					(place.reviews || []).forEach(function (review) {
+						var author = review.authorAttribution || {};
+						var text = review.text || review.originalText;
+						list.append(el("li", { className: "google-review" }, [
+							el("p", { className: "google-review-author" }, [
+								author.photoUri && el("img", { src: author.photoUri, alt: "", width: 32, height: 32, loading: "lazy", referrerPolicy: "no-referrer" }),
+								author.uri ? link(author.uri, author.displayName) : author.displayName,
+								el("span", { className: "google-review-rating", textContent: " " + "★".repeat(review.rating) + " " }),
+								el("span", { className: "google-review-time", textContent: review.relativePublishTimeDescription || "" })
+							]),
+							text && el("p", { className: "google-review-text", textContent: text.text }),
+							el("p", { className: "google-review-links" }, [
+								review.googleMapsUri && link(review.googleMapsUri, "See on Google Maps"),
+								review.flagContentUri && " · ",
+								review.flagContentUri && link(review.flagContentUri, "Report")
+							])
+						]));
+					});
+					list.hidden = !list.children.length;
+					box.querySelector(".google-reviews-notes").hidden = list.hidden;
+					box.querySelector(".google-reviews-attribution").hidden = false;
+				}).catch(function () {});
+			};
+			if (!window.IntersectionObserver) return load();
+			var observer = new IntersectionObserver(function (entries) {
+				if (entries.some(function (entry) { return entry.isIntersecting; })) { observer.disconnect(); load(); }
+			}, { rootMargin: "400px" });
+			observer.observe(box);
+		})();
+		</script>
