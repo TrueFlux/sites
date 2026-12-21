@@ -1,0 +1,28 @@
+{#- schema.org FAQPage structured data for a page's questions and answers,
+    which search engines and AI answer engines read. head.html includes it
+    when the page's front matter lists FAQs under [extra]:
+
+      [[extra.faq]]
+      question = "Do you cover Bexley?"
+      answer = "Yes, we cover Bexley and the rest of the DA postcodes."
+
+    The page's own template shows the same list, so what's marked up is
+    always what the page says:
+
+      {% for item in page.extra.faq %}
+        <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details>
+      {% endfor %}
+
+    Answers are plain text. #}
+		<script type=application/ld+json>
+		{
+			"@context": "https://schema.org",
+			"@type": "FAQPage",
+			"mainEntity": [
+				{%- for item in current.extra.faq %}
+				{%- if not item.question or not item.answer %}{{ throw(message="shared/faq_schema.html: every [[extra.faq]] needs a question and an answer") }}{% endif %}
+				{"@type": "Question", "name": {{ item.question | json_encode | safe }}, "acceptedAnswer": {"@type": "Answer", "text": {{ item.answer | json_encode | safe }}}}{% if not loop.last %},{% endif %}
+				{%- endfor %}
+			]
+		}
+		</script>
