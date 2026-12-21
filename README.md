@@ -102,10 +102,11 @@ reaches every site.
 | `faq_schema.html` | schema.org FAQ structured data for a page, from the questions in its front matter | `head.html` includes it when the page lists `[[extra.faq]]`; the page's template shows the same list |
 | `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
+| `social_links.html` | Links to the business's Facebook, Instagram, TikTok, YouTube and X profiles, with icons, from `same_as` | `{% include "shared/social_links.html" %}`, usually in the footer |
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
 | `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
-| `icons/` | Phone and WhatsApp icons | `{% include "shared/icons/phone.html" %}` |
+| `icons/` | Phone, WhatsApp and social media icons | `{% include "shared/icons/phone.html" %}` |
 | `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |
 | `turnstile.html`, `google_analytics.html` | The Turnstile widget and the Analytics tag, used by the partials above | |
 
@@ -124,7 +125,7 @@ says which, rather than falling back to a default.
 | `[extra] demo` | Optional | `true` while the site is a demo: the banner shows, and every page is kept out of search results and the sitemap. Going live is removing it |
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
 | `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
-| `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK |
+| `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK. `same_as` is the business's profile addresses, which `social_links.html` also shows |
 | `[extra] google_place_id`, `google_reviews_key` | Required for Google reviews | The business's Google place id, and a browser key for the Places API (New), restricted to the sites' addresses. Google's terms don't allow copying reviews or ratings into the site, so the partial loads them live |
 | `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
 
