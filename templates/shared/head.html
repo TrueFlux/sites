@@ -16,7 +16,8 @@
                         before the include, e.g. one made with resize_image
 
     plus the keys schema.html reads, and ga_measurement_id for Google
-    Analytics (optional). Set twitter_card to "summary" before the include
+    Analytics (optional). A page whose front matter lists FAQs under
+    [[extra.faq]] gets them as structured data too (see faq_schema.html). Set twitter_card to "summary" before the include
     for a small share card; it's a large one otherwise.
 
     Pages with `noindex = true` under [extra] in their front matter, and the
@@ -67,5 +68,9 @@
 		{%- if site.schema_type %}
 
 		{% include "shared/schema.html" %}
+		{%- endif %}
+		{%- if current and current.extra.faq %}
+
+		{% include "shared/faq_schema.html" %}
 		{%- endif %}
 		{%- include "shared/google_analytics.html" %}

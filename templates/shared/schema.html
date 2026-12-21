@@ -1,17 +1,41 @@
-{#- schema.org structured data for the organisation behind the site.
-    head.html includes it when schema_type is set under [extra] in
-    zola.toml. Any of these other [extra] keys that are set are added;
-    leave out what doesn't apply:
+{#- schema.org structured data for the organisation behind the site, which
+    search engines and AI answer engines read. head.html includes it when
+    schema_type is set under [extra] in zola.toml. Any of these other
+    [extra] keys that are set are added; leave out what doesn't apply:
 
-      schema_type  the schema.org type, e.g. Plumber,
-                   HomeAndConstructionBusiness, NGO, OnlineStore
-      phone        phone number, in E.164 (+44...)
-      email        email address
-      areas        list of towns or areas served
-      locality     where it's based, for its address
-      languages    list of language codes it works in
-      same_as      list of its profiles elsewhere, e.g. its Etsy shop
-      services     list of tables with a name each (or [[extra.services]]) #}
+      schema_type     the schema.org type, e.g. Plumber,
+                      HomeAndConstructionBusiness, NGO, OnlineStore
+      phone           phone number, in E.164 (+44...)
+      email           email address
+      areas           list of towns or areas served
+      street_address  first line(s) of its address, if it shows one
+      locality        the town it's based in
+      postcode        its postcode, if it shows one
+      country         its country's two-letter code, if it isn't the UK
+                      ("GB"); the address is only added when one of these
+                      four address keys is set
+      languages       list of language codes it works in
+      same_as         list of its profiles elsewhere: Facebook, Instagram,
+                      Checkatrade, Companies House, its Etsy shop
+      services        list of tables (or [[extra.services]]), each with a
+                      name, and optionally a description and the path of
+                      its page: listed as the services it offers
+
+    and, for local businesses (types like Plumber or Electrician), which
+    other types don't have:
+
+      google_place_id its Google business profile, linked as its map
+      price_range     a short price indication, e.g. "££" or "From £60"
+      opening_hours   list of tables (or [[extra.opening_hours]]), each with
+                      days (a list, e.g. ["Monday", "Tuesday"]), opens and
+                      closes ("08:00", "17:30"). Only hours the business
+                      states itself
+
+    Never add Review or AggregateRating:
+    Google doesn't allow a business to mark up reviews of itself, including
+    the Google reviews google_reviews.html shows.
+
+    A page's FAQs are added separately, by faq_schema.html. #}
 {%- set site = config.extra %}
 		<script type=application/ld+json>
 		{
@@ -31,8 +55,20 @@
 			{%- if site.areas %},
 			"areaServed": [{% for area in site.areas %}{"@type": "City", "name": {{ area | json_encode | safe }}}{% if not loop.last %}, {% endif %}{% endfor %}]
 			{%- endif %}
-			{%- if site.locality %},
-			"address": {"@type": "PostalAddress", "addressLocality": {{ site.locality | json_encode | safe }}, "addressCountry": "GB"}
+			{%- if site.street_address or site.locality or site.postcode or site.country %},
+			"address": {
+				"@type": "PostalAddress"
+				{%- if site.street_address %},
+				"streetAddress": {{ site.street_address | json_encode | safe }}
+				{%- endif %}
+				{%- if site.locality %},
+				"addressLocality": {{ site.locality | json_encode | safe }}
+				{%- endif %}
+				{%- if site.postcode %},
+				"postalCode": {{ site.postcode | json_encode | safe }}
+				{%- endif %},
+				"addressCountry": {{ site.country | default(value="GB") | json_encode | safe }}
+			}
 			{%- endif %}
 			{%- if site.languages %},
 			"availableLanguage": {{ site.languages | json_encode | safe }}
@@ -40,8 +76,32 @@
 			{%- if site.same_as %},
 			"sameAs": {{ site.same_as | json_encode | safe }}
 			{%- endif %}
+			{%- if site.google_place_id %},
+			"hasMap": {{ "https://www.google.com/maps/place/?q=place_id:" ~ site.google_place_id | json_encode | safe }}
+			{%- endif %}
+			{%- if site.price_range %},
+			"priceRange": {{ site.price_range | json_encode | safe }}
+			{%- endif %}
+			{%- if site.opening_hours %},
+			"openingHoursSpecification": [
+				{%- for hours in site.opening_hours %}
+				{"@type": "OpeningHoursSpecification", "dayOfWeek": {{ hours.days | json_encode | safe }}, "opens": {{ hours.opens | json_encode | safe }}, "closes": {{ hours.closes | json_encode | safe }}}{% if not loop.last %},{% endif %}
+				{%- endfor %}
+			]
+			{%- endif %}
 			{%- if site.services %},
-			"knowsAbout": [{% for service in site.services %}{{ service.name | json_encode | safe }}{% if not loop.last %}, {% endif %}{% endfor %}]
+			"hasOfferCatalog": {
+				"@type": "OfferCatalog",
+				"name": "Services",
+				"itemListElement": [
+					{%- for service in site.services %}
+					{"@type": "Offer", "itemOffered": {"@type": "Service", "name": {{ service.name | json_encode | safe }}
+						{%- if service.description %}, "description": {{ service.description | json_encode | safe }}{% endif %}
+						{%- if service.path %}, "url": {{ get_url(path=service.path) | json_encode | safe }}{% endif -%}
+					}}{% if not loop.last %},{% endif %}
+					{%- endfor %}
+				]
+			}
 			{%- endif %}
 		}
 		</script>
