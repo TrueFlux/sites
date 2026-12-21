@@ -104,6 +104,7 @@ reaches every site.
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
 | `social_links.html` | Links to the business's Facebook, Instagram, TikTok, YouTube and X profiles, with icons, from `same_as` | `{% include "shared/social_links.html" %}`, usually in the footer |
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
+| `google_map.html` | A Google map of the business from its place id, loaded only when the visitor taps "Show map" (no cookies until then) | `{% include "shared/google_map.html" %}` |
 | `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone, WhatsApp and social media icons | `{% include "shared/icons/phone.html" %}` |
@@ -127,6 +128,7 @@ says which, rather than falling back to a default.
 | `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
 | `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK. `same_as` is the business's profile addresses, which `social_links.html` also shows |
 | `[extra] google_place_id`, `google_reviews_key` | Required for Google reviews | The business's Google place id, and a browser key for the Places API (New), restricted to the sites' addresses. Google's terms don't allow copying reviews or ratings into the site, so the partial loads them live |
+| `[extra] google_maps_key` | Optional | A browser key with the Maps Embed API enabled, for `google_map.html`. Without it the map uses `google_reviews_key`, so enable the Maps Embed API on that key |
 | `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
 
 A page's front matter can list its FAQs, which `head.html` adds as
