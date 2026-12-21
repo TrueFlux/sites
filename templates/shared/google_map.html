@@ -1,0 +1,40 @@
+{#- A Google map of the business, from its Google place id, with the Maps
+    Embed API. It only loads when the visitor taps "Show map": an embedded
+    map sets Google's cookies, which in the UK needs consent, and it's
+    heavy. For a business that hides its address on Google, Google shows
+    its service area instead of a pin.
+
+      {% include "shared/google_map.html" %}
+
+    How it looks is up to the site's stylesheet: .google-map, its button,
+    and the iframe that replaces the button. Reads from [extra] in zola.toml
+    (the build fails if the place id or both keys are missing):
+
+      google_place_id   the business's Google place id
+      google_maps_key   a browser API key with the Maps Embed API enabled,
+                        restricted to the sites' addresses; without it, the
+                        map uses google_reviews_key, so enable the Maps
+                        Embed API on that key too #}
+{%- set site = config.extra %}
+{%- set map_key = site.google_maps_key | default(value=site.google_reviews_key | default(value="")) %}
+{%- if not site.google_place_id %}{{ throw(message="shared/google_map.html: set google_place_id under [extra] in zola.toml") }}{% endif %}
+{%- if not map_key %}{{ throw(message="shared/google_map.html: set google_maps_key (or google_reviews_key) under [extra] in zola.toml") }}{% endif %}
+		<div class="google-map" data-src="https://www.google.com/maps/embed/v1/place?key={{ map_key | urlencode }}&amp;q=place_id:{{ site.google_place_id | urlencode }}" data-title="Map showing {{ site.site_name }}">
+			<button type="button">Show map</button>
+			<p><a href="https://www.google.com/maps/place/?q=place_id:{{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">Open {{ site.site_name }} in Google Maps</a></p>
+		</div>
+		<script>
+		(function () {
+			var box = document.querySelector(".google-map");
+			if (!box) return;
+			box.querySelector("button").addEventListener("click", function () {
+				var frame = document.createElement("iframe");
+				frame.src = box.dataset.src;
+				frame.title = box.dataset.title;
+				frame.loading = "lazy";
+				frame.referrerPolicy = "no-referrer-when-downgrade";
+				frame.allowFullscreen = true;
+				this.replaceWith(frame);
+			});
+		})();
+		</script>

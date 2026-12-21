@@ -1,0 +1,41 @@
+{#- Links to the business's social media profiles, with icons, usually in
+    the footer. Reads the same list as the structured data's sameAs, so the
+    two always match:
+
+      [extra]
+      same_as = ["https://www.facebook.com/...", "https://www.instagram.com/..."]
+
+    Facebook, Instagram, TikTok, YouTube and X (or Twitter) addresses get a
+    link with an icon and the site's name as its label; any other address in
+    the list stays in the structured data only. Nothing is shown without
+    same_as. The list's class can be set before the include:
+
+      {% set social_links_class = "footer-social" %}
+      {% include "shared/social_links.html" %}
+
+    Each link has a class for its site (.facebook, .instagram, .tiktok,
+    .youtube, .x); how they look is up to the site's stylesheet. #}
+{%- set site = config.extra %}
+{%- set_global social_links = [] %}
+{%- for url in site.same_as | default(value=[]) %}
+{%- if "facebook.com/" in url %}{% set_global social_links = social_links | concat(with=["facebook|Facebook|" ~ url]) %}
+{%- elif "instagram.com/" in url %}{% set_global social_links = social_links | concat(with=["instagram|Instagram|" ~ url]) %}
+{%- elif "tiktok.com/" in url %}{% set_global social_links = social_links | concat(with=["tiktok|TikTok|" ~ url]) %}
+{%- elif "youtube.com/" in url or "youtu.be/" in url %}{% set_global social_links = social_links | concat(with=["youtube|YouTube|" ~ url]) %}
+{%- elif "//x.com/" in url or "//www.x.com/" in url or "twitter.com/" in url %}{% set_global social_links = social_links | concat(with=["x|X|" ~ url]) %}
+{%- endif %}
+{%- endfor %}
+{%- if social_links %}
+		<ul class="{{ social_links_class | default(value='social-links') }}">
+			{%- for link in social_links %}
+			{%- set parts = link | split(pat="|") %}
+			<li><a class={{ parts[0] }} href="{{ parts[2] }}" rel="me noopener" target=_blank>
+				{%- if parts[0] == "facebook" %}{% include "shared/icons/facebook.html" %}
+				{%- elif parts[0] == "instagram" %}{% include "shared/icons/instagram.html" %}
+				{%- elif parts[0] == "tiktok" %}{% include "shared/icons/tiktok.html" %}
+				{%- elif parts[0] == "youtube" %}{% include "shared/icons/youtube.html" %}
+				{%- else %}{% include "shared/icons/x.html" %}
+				{%- endif %}<span>{{ parts[1] }}</span></a></li>
+			{%- endfor %}
+		</ul>
+{%- endif %}
