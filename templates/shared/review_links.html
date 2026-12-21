@@ -1,0 +1,36 @@
+{#- Links to the business's reviews on other review sites: Trustpilot,
+    Checkatrade, MyBuilder, Rated People, Which? Trusted Traders and Yell.
+    Only links: those sites' terms don't allow copying their reviews or
+    ratings into the site, and their widgets need the business's own
+    account. Reads the same list as the structured data's sameAs:
+
+      [extra]
+      same_as = ["https://uk.trustpilot.com/review/...", "https://www.checkatrade.com/trades/..."]
+
+    Addresses on other sites are left to social_links.html or stay in the
+    structured data only. Nothing is shown without a review site address.
+    The list's class can be set before the include:
+
+      {% set review_links_class = "more-reviews" %}
+      {% include "shared/review_links.html" %}
+
+    How the links look is up to the site's stylesheet. #}
+{%- set site = config.extra %}
+{%- set_global review_links = [] %}
+{%- for url in site.same_as | default(value=[]) %}
+{%- if "trustpilot.com/review/" in url %}{% set_global review_links = review_links | concat(with=["Trustpilot|" ~ url]) %}
+{%- elif "checkatrade.com/trades/" in url %}{% set_global review_links = review_links | concat(with=["Checkatrade|" ~ url]) %}
+{%- elif "mybuilder.com/profile/" in url %}{% set_global review_links = review_links | concat(with=["MyBuilder|" ~ url]) %}
+{%- elif "ratedpeople.com/profile/" in url %}{% set_global review_links = review_links | concat(with=["Rated People|" ~ url]) %}
+{%- elif "trustedtraders.which.co.uk/" in url %}{% set_global review_links = review_links | concat(with=["Which? Trusted Traders|" ~ url]) %}
+{%- elif "yell.com/biz/" in url %}{% set_global review_links = review_links | concat(with=["Yell|" ~ url]) %}
+{%- endif %}
+{%- endfor %}
+{%- if review_links %}
+		<ul class="{{ review_links_class | default(value='review-links') }}">
+			{%- for link in review_links %}
+			{%- set parts = link | split(pat="|") %}
+			<li><a href="{{ parts[1] }}" rel="noopener" target=_blank>Read {{ site.site_name }}'s reviews on {{ parts[0] }}</a></li>
+			{%- endfor %}
+		</ul>
+{%- endif %}
