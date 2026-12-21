@@ -1,0 +1,114 @@
+{#- A WhatsApp message panel: tapping a WhatsApp link (such as the call
+    bar's) opens it instead of going straight to WhatsApp. The visitor picks
+    what they need, edits the message, adds their postcode if they like, and
+    "Send on WhatsApp" opens WhatsApp with it all typed in, so the business
+    gets a useful first message instead of "Hi". No third-party script and
+    no cookies. It never opens by itself, and without JavaScript the links
+    still go straight to WhatsApp.
+
+      {% include "shared/whatsapp_chat.html" %}
+
+    Include it once, after call_bar.html (or any wa.me link), on every page.
+    Taps on "Send on WhatsApp" count as whatsapp_click in tracking.html;
+    opening the panel doesn't. It has a plain look of its own, which the
+    site's stylesheet can change with these on .whatsapp-chat:
+
+      --whatsapp-chat-accent   header and buttons (default: #1f5c4a)
+      --whatsapp-chat-text     text on the accent (default: white)
+      --whatsapp-chat-font     font (default: the page's)
+
+    Reads from [extra] in zola.toml (nothing is shown without whatsapp):
+
+      whatsapp          the WhatsApp number, without the +
+      whatsapp_message  the message to start with (default: "Hi <site_name>, ")
+      services          the quick picks: each service's name, up to six,
+                        then "Something else"
+      whatsapp_note     a line under the heading, only if it's true, such as
+                        when they say they reply (default: "Send us a
+                        message on WhatsApp") #}
+{%- set site = config.extra %}
+{%- if site.whatsapp %}
+		<dialog class="whatsapp-chat" aria-labelledby="whatsapp-chat-title" data-number="{{ site.whatsapp }}">
+			<form method="dialog" class="whatsapp-chat-header">
+				<div>
+					<h2 id="whatsapp-chat-title">{{ site.site_name }}</h2>
+					<p>{{ site.whatsapp_note | default(value="Send us a message on WhatsApp") }}</p>
+				</div>
+				<button class="whatsapp-chat-close" aria-label="Close">&times;</button>
+			</form>
+			<div class="whatsapp-chat-body">
+				{%- if site.services %}
+				<p id="whatsapp-chat-picks-label">What do you need help with?</p>
+				<div class="whatsapp-chat-picks" role="group" aria-labelledby="whatsapp-chat-picks-label">
+					{%- for service in site.services | slice(end=6) %}
+					<button type="button" aria-pressed="false" data-text="Hi, it's about {{ service.name }}: ">{{ service.name }}</button>
+					{%- endfor %}
+					<button type="button" aria-pressed="false" data-text="Hi, ">Something else</button>
+				</div>
+				{%- endif %}
+				<label for="whatsapp-chat-message">Your message</label>
+				<textarea id="whatsapp-chat-message" rows="4">{{ site.whatsapp_message | default(value="Hi " ~ site.site_name ~ ", ") }}</textarea>
+				<label for="whatsapp-chat-postcode">Your postcode <span>(optional)</span></label>
+				<input id="whatsapp-chat-postcode" autocomplete="postal-code" autocapitalize="characters" maxlength="10">
+				<a class="whatsapp-chat-send" href="https://wa.me/{{ site.whatsapp }}" data-track=whatsapp rel="noopener" target="_blank">{% include "shared/icons/whatsapp.html" %}Send on WhatsApp</a>
+				<p class="whatsapp-chat-small">Opens WhatsApp with your message typed in. Nothing is sent until you send it there.</p>
+			</div>
+		</dialog>
+		<style>
+			:where(.whatsapp-chat) { --accent: var(--whatsapp-chat-accent, #1f5c4a); --on-accent: var(--whatsapp-chat-text, #fff); font: inherit; font-family: var(--whatsapp-chat-font, inherit); color: #1d1d1d; background: #fff; border: 0; border-radius: 16px; padding: 0; width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); box-shadow: 0 12px 40px rgb(0 0 0 / .25); overflow: auto; }
+			:where(.whatsapp-chat)::backdrop { background: rgb(0 0 0 / .35); }
+			:where(.whatsapp-chat-header) { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.25rem; background: var(--accent); color: var(--on-accent); }
+			:where(.whatsapp-chat-header) h2 { margin: 0; font-size: 1.2rem; }
+			:where(.whatsapp-chat-header) p { margin: .2rem 0 0; opacity: .9; font-size: .95rem; }
+			:where(.whatsapp-chat-close) { background: none; border: 0; color: inherit; font-size: 1.8rem; line-height: 1; padding: 0 .25rem; cursor: pointer; }
+			:where(.whatsapp-chat-body) { display: grid; gap: .5rem; padding: 1.1rem 1.25rem 1.25rem; }
+			:where(.whatsapp-chat-body > label, #whatsapp-chat-picks-label) { margin: .4rem 0 0; font-weight: 600; font-size: .95rem; }
+			:where(.whatsapp-chat-body) label span { font-weight: 400; opacity: .7; }
+			:where(.whatsapp-chat-picks) { display: flex; flex-wrap: wrap; gap: .4rem; }
+			:where(.whatsapp-chat-picks) button { font: inherit; font-size: .9rem; padding: .45rem .8rem; border-radius: 999px; border: 1.5px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; }
+			:where(.whatsapp-chat-picks) button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+			:where(.whatsapp-chat) textarea, :where(.whatsapp-chat) input { font: inherit; font-size: 1rem; width: 100%; box-sizing: border-box; padding: .6rem .7rem; border: 1.5px solid #c9c9c9; border-radius: 10px; }
+			:where(.whatsapp-chat) textarea { resize: vertical; }
+			:where(.whatsapp-chat-send) { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .6rem; padding: .85rem 1rem; border-radius: 999px; background: #1a8d4a; color: #fff; font-weight: 700; text-decoration: none; }
+			:where(.whatsapp-chat-small) { margin: 0; font-size: .8rem; opacity: .7; text-align: center; }
+			@media (max-width: 40rem) { :where(.whatsapp-chat) { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; } }
+		</style>
+		<script>
+		(function () {
+			var chat = document.querySelector(".whatsapp-chat");
+			if (!chat || !chat.showModal) return;
+			var message = chat.querySelector("#whatsapp-chat-message");
+			var postcode = chat.querySelector("#whatsapp-chat-postcode");
+			var send = chat.querySelector(".whatsapp-chat-send");
+			var picks = chat.querySelectorAll(".whatsapp-chat-picks button");
+			var update = function () {
+				var text = message.value.trim();
+				if (postcode.value.trim()) text += (text ? "\n\n" : "") + "Postcode: " + postcode.value.trim().toUpperCase();
+				send.href = "https://wa.me/" + chat.dataset.number + (text ? "?text=" + encodeURIComponent(text) : "");
+			};
+			picks.forEach(function (pick) {
+				pick.addEventListener("click", function () {
+					picks.forEach(function (other) { other.setAttribute("aria-pressed", other === pick); });
+					message.value = pick.dataset.text;
+					message.focus();
+					message.setSelectionRange(message.value.length, message.value.length);
+					update();
+				});
+			});
+			message.addEventListener("input", update);
+			postcode.addEventListener("input", update);
+			send.addEventListener("click", function () { setTimeout(function () { chat.close(); }, 0); });
+			chat.addEventListener("click", function (event) { if (event.target === chat) chat.close(); });
+			document.querySelectorAll('a[href^="https://wa.me/"]').forEach(function (link) {
+				if (chat.contains(link)) return;
+				link.removeAttribute("data-track");
+				link.setAttribute("aria-haspopup", "dialog");
+				link.addEventListener("click", function (event) {
+					event.preventDefault();
+					update();
+					chat.showModal();
+				});
+			});
+		})();
+		</script>
+{%- endif %}
