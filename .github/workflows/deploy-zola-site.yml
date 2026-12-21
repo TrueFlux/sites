@@ -17,18 +17,17 @@ on:
 
 jobs:
   deploy:
-    # GitHub Actions only provides Ubuntu for a Linux option, that don't
-    # package Zola.
-    runs-on: macos-15
+    # Linux: a macOS minute counts as ten against the organisation's
+    # included Actions minutes, and every site and demo deploy runs this.
+    # Ubuntu 24.04 has rsync 3.2.7, new enough for --mkpath.
+    runs-on: ubuntu-24.04
     steps:
-      - name: Install dependencies
-        run: brew install rsync
-      # Pinned rather than taken from Homebrew: Zola 0.23 moved to Tera 2,
-      # which drops the macro/import syntax the sites' templates use
+      # Pinned to Zola's own release, not a package: Zola 0.23 moved to
+      # Tera 2, which drops the macro/import syntax the sites' templates use
       - name: Install Zola
         run: |
           mkdir -p "$HOME/bin"
-          curl -sSfL https://github.com/getzola/zola/releases/download/v0.22.1/zola-v0.22.1-aarch64-apple-darwin.tar.gz | tar xz -C "$HOME/bin"
+          curl -sSfL https://github.com/getzola/zola/releases/download/v0.22.1/zola-v0.22.1-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$HOME/bin"
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@v6
         with:
