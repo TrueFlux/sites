@@ -6,12 +6,10 @@ on:
 
 jobs:
   deploy:
-    # GitHub Actions only provides Ubuntu for a Linux option, that don't
-    # package Zola.
-    runs-on: macos-15
+    # Linux: a macOS minute counts as ten against the organisation's
+    # included Actions minutes. Ubuntu 24.04's rsync is new enough.
+    runs-on: ubuntu-24.04
     steps:
-      - name: Install dependencies
-        run: brew install rsync
       - uses: actions/checkout@v6
       - name: Setup credentials
         env:
