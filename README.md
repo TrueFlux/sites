@@ -99,6 +99,7 @@ reaches every site.
 |---|---|---|
 | `head.html` | Title, description, canonical URL, noindex, hreflang links, sharing tags, structured data and Google Analytics | `{% include "shared/head.html" %}` in `<head>` |
 | `schema.html` | schema.org structured data for the site's organisation, built from `zola.toml` | `head.html` includes it when `schema_type` is set |
+| `faq_schema.html` | schema.org FAQ structured data for a page, from the questions in its front matter | `head.html` includes it when the page lists `[[extra.faq]]`; the page's template shows the same list |
 | `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
@@ -123,9 +124,19 @@ says which, rather than falling back to a default.
 | `[extra] demo` | Optional | `true` while the site is a demo: the banner shows, and every page is kept out of search results and the sitemap. Going live is removing it |
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
 | `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
-| `[extra] email`, `areas`, `locality`, `languages`, `same_as`, `services` | Optional | Added to the structured data when set (see `schema.html`) |
+| `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK |
 | `[extra] google_place_id`, `google_reviews_key` | Required for Google reviews | The business's Google place id, and a browser key for the Places API (New), restricted to the sites' addresses. Google's terms don't allow copying reviews or ratings into the site, so the partial loads them live |
 | `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
+
+A page's front matter can list its FAQs, which `head.html` adds as
+structured data. Show the same list in the page's template, so the two
+always match:
+
+```toml
+[[extra.faq]]
+question = "Do you cover Bexley?"
+answer = "Yes, we cover Bexley and the rest of the DA postcodes."
+```
 
 Pages with `noindex = true` under `[extra]` in their front matter, and the
 404 page, are kept out of search results and the sitemap. Mark a site's
