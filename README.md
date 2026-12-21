@@ -102,6 +102,7 @@ reaches every site.
 | `faq_schema.html` | schema.org FAQ structured data for a page, from the questions in its front matter | `head.html` includes it when the page lists `[[extra.faq]]`; the page's template shows the same list |
 | `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
+| `whatsapp_chat.html` | A panel that WhatsApp links open: the visitor picks a service, writes a message and adds a postcode, then WhatsApp opens with it typed in | `{% include "shared/whatsapp_chat.html" %}` after `call_bar.html` |
 | `social_links.html` | Links to the business's Facebook, Instagram, TikTok, YouTube and X profiles, with icons, from `same_as` | `{% include "shared/social_links.html" %}`, usually in the footer |
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
 | `review_links.html` | Links to the business's reviews on Trustpilot, Checkatrade, MyBuilder, Rated People, Which? Trusted Traders and Yell, from `same_as`. Links only: those sites don't allow copying their reviews | `{% include "shared/review_links.html" %}` |
@@ -130,7 +131,8 @@ says which, rather than falling back to a default.
 | `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK. `same_as` is the business's profile addresses, which `social_links.html` and `review_links.html` also show |
 | `[extra] google_place_id`, `google_reviews_key` | Required for Google reviews | The business's Google place id, and a browser key for the Places API (New), restricted to the sites' addresses. Google's terms don't allow copying reviews or ratings into the site, so the partial loads them live |
 | `[extra] google_maps_key` | Optional | A browser key with the Maps Embed API enabled, for `google_map.html`. Without it the map uses `google_reviews_key`, so enable the Maps Embed API on that key |
-| `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button without the number |
+| `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button or panel without the number |
+| `[extra] whatsapp_note` | Optional | The line under the WhatsApp panel's heading, only if it's true (for example, when they say how fast they reply) |
 
 A page's front matter can list its FAQs, which `head.html` adds as
 structured data. Show the same list in the page's template, so the two
