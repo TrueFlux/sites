@@ -1,4 +1,15 @@
 User-agent: *
 Allow: /
 
+# AI search and assistant crawlers, named so a later rule above can't shut
+# them out by mistake: they're how ChatGPT, Claude and Perplexity find and
+# quote the site. Demos stay out of results through their noindex tags,
+# which crawlers can only see if they're allowed in.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+Allow: /
+
 Sitemap: {{ get_url(path="sitemap.xml") }}
