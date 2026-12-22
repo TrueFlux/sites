@@ -107,7 +107,7 @@ reaches every site.
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
 | `review_links.html` | Links to the business's reviews on Trustpilot, Checkatrade, MyBuilder, Rated People, Which? Trusted Traders and Yell, from `same_as`. Links only: those sites don't allow copying their reviews | `{% include "shared/review_links.html" %}` |
 | `google_map.html` | A Google map of the business from its place id, loaded only when the visitor taps "Show map" (no cookies until then) | `{% include "shared/google_map.html" %}` |
-| `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
+| `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo, and a faint DEMO stamp over every page, on screen and in print | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone, WhatsApp and social media icons | `{% include "shared/icons/phone.html" %}` |
 | `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |
@@ -125,7 +125,7 @@ says which, rather than falling back to a default.
 | `[extra] og_image` | Required, unless the template sets `og_image` | The 1200×630 share image, a path in `static/`. The build fails if the file doesn't exist. A template can instead set `og_image` to an image's URL before including `head.html`, e.g. one made with `resize_image` |
 | `[extra] contact_form_token` | Required for the contact form | From the site's contact form in TrueFlux's admin |
 | `[extra] phone` | Required for the call bar | Phone number, in E.164 (`+44...`); also added to the structured data |
-| `[extra] demo` | Optional | `true` while the site is a demo: the banner shows, and every page is kept out of search results and the sitemap. Going live is removing it |
+| `[extra] demo` | Optional | `true` while the site is a demo: the banner and DEMO stamp show, and every page is kept out of search results and the sitemap. Going live is removing it |
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
 | `[extra] schema_type` | Optional | The schema.org type, e.g. `Plumber`, `NGO`, `OnlineStore`. No structured data without it |
 | `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK. `same_as` is the business's profile addresses, which `social_links.html` and `review_links.html` also show |
