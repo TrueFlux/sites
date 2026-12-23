@@ -1,5 +1,7 @@
-{#- A banner across the top of a demo: a site built to show a prospect
-    before they've bought it. Set `demo = true` under [extra] in zola.toml,
+{#- A banner across the top of a demo, and a faint DEMO stamp repeated over
+    every page: a site built to show a prospect before they've bought it.
+    The banner scrolls away; the stamp doesn't, so a screenshot or a printed
+    page can't be passed off as the business's real site. Set `demo = true` under [extra] in zola.toml,
     and include this first thing in <body>:
 
       {% include "shared/demo_banner.html" %}
@@ -9,9 +11,21 @@
     removing `demo = true`.
 
     It has its own styles, so it looks the same on every demo; the site's
-    stylesheet can override .demo-banner. #}
+    stylesheet can override .demo-banner.
+
+    The stamp (.demo-stamp) never blocks taps, and screen readers skip it.
+    It has a z-index of 1, so it's over the page's content but under the
+    call bar and the WhatsApp panel. Anything a site gives a higher z-index
+    isn't stamped, so keep those to menus and bars, not whole sections. #}
 {%- if config.extra.demo %}
 		<div class=demo-banner role=note style="position:relative;z-index:1000;margin:0;padding:.6rem 1rem;background:#111;color:#fff;font:500 .9rem/1.4 system-ui,sans-serif;text-align:center">
 			Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency style="color:inherit;text-decoration:underline">TrueFlux</a>
 		</div>
+		<div class=demo-stamp aria-hidden=true></div>
+		<style>
+			/* The letters are drawn as shapes, so they need no font. Browsers leave backgrounds out when printing without print-color-adjust. */
+			.demo-stamp { position: fixed; inset: 0; z-index: 1; opacity: .08; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Cpath transform='translate(160 120) rotate(-30) translate(-124 -30)' fill='none' stroke='%23808080' stroke-width='11' d='M6 0V60H18A30 30 0 0 0 18 0ZM100 0H68V60H100M68 30H95M124 63V0L148 36L172 0V63M192 30A26 30 0 0 1 244 30A26 30 0 0 1 192 30Z'/%3E%3C/svg%3E") center top; }
+			/* Keeps the call bar above the stamp if the site gives it no z-index of its own. */
+			:where(nav:has(> a.call[data-track=call])) { z-index: 2; }
+		</style>
 {%- endif %}
