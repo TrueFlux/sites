@@ -1,0 +1,99 @@
+# Demos are only for the business we wrote to. A demo's deploy adds an
+# empty _demo file to its directory (bin/deploy-site does, when zola.toml
+# has `demo = true`), and its directory has _access/<code>, an empty file
+# named after the code printed on our letter (eight characters, A-Z and
+# 2-9, no look-alikes). On a site with _demo, a visitor sees it only if
+# they bring the code:
+#
+#   - in the link (?k=<code>, from the letter's QR code or the form below):
+#     Caddy remembers it in a cookie and redirects to the address without it
+#   - in that cookie, on later visits
+#
+# Anyone else gets a page asking for the code from the letter, including
+# on a demo with no _access directory. A site without _demo (every real
+# site, and a demo once it goes live) is served as before. Codes are only
+# looked up if they match ^[A-Z2-9]{8}$, and the file matcher keeps lookups
+# inside the site's directory, so a code can't reach anything else. The
+# cookie is strictly necessary to see the page, so it needs no consent.
+#
+# Import it in a site block before trueflux-static, so its route runs
+# first.
+(demo-access) {
+	@access_files path /_demo /_access /_access/*
+
+	@code_in_link {
+		vars_regexp {query.k} ^[A-Z2-9]{8}$
+		file {
+			root /usr/share/caddy/{host}
+			try_files /_access/{query.k}
+		}
+	}
+
+	@no_access {
+		file {
+			root /usr/share/caddy/{host}
+			try_files /_demo
+		}
+		not {
+			vars_regexp {http.request.cookie.trueflux_demo} ^[A-Z2-9]{8}$
+			file {
+				root /usr/share/caddy/{host}
+				try_files /_access/{http.request.cookie.trueflux_demo}
+			}
+		}
+	}
+
+	route {
+		error @access_files 404
+
+		header @code_in_link Set-Cookie "trueflux_demo={query.k}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
+		header @code_in_link Cache-Control no-store
+		redir @code_in_link {path} 302
+
+		header @no_access Content-Type "text/html; charset=utf-8"
+		header @no_access Cache-Control no-store
+		header @no_access X-Robots-Tag noindex
+		respond @no_access 403 {
+			body <<HTML
+				<!doctype html>
+				<html lang="en-GB">
+				<head>
+				<meta charset="utf-8">
+				<meta name="viewport" content="width=device-width, initial-scale=1">
+				<meta name="robots" content="noindex">
+				<title>Enter your code</title>
+				<style>
+					body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 17px/1.5 system-ui, sans-serif; color: #1d1d1d; background: #f4f4f2; }
+					main { width: min(26rem, calc(100% - 2rem)); background: #fff; border-radius: 16px; padding: 2rem; box-shadow: 0 6px 30px rgb(0 0 0 / .08); }
+					h1 { margin: 0 0 .5rem; font-size: 1.4rem; }
+					p { margin: 0 0 1rem; }
+					label { display: block; font-weight: 600; margin-bottom: .4rem; }
+					input { box-sizing: border-box; width: 100%; font: 600 1.4rem/1 ui-monospace, "Courier New", monospace; letter-spacing: .25em; text-transform: uppercase; padding: .7rem .8rem; border: 2px solid #bbb; border-radius: 10px; }
+					button { margin-top: 1rem; width: 100%; font: inherit; font-weight: 700; padding: .8rem; border: 0; border-radius: 999px; background: #1d1d1d; color: #fff; cursor: pointer; }
+					.wrong { color: #b00020; font-weight: 600; }
+					small { display: block; margin-top: 1.25rem; color: #555; }
+				</style>
+				</head>
+				<body>
+				<main>
+					<h1>Enter your code</h1>
+					<p>This demo website was made for one business. Enter the code printed on the letter we sent you, or scan its QR code with your phone's camera.</p>
+					<p class="wrong" id="wrong" hidden>That code didn't work. Check it against the letter and try again.</p>
+					<form method="get" action="/" id="form">
+						<label for="k">Code from your letter</label>
+						<input id="k" name="k" required minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
+						<button>See the demo</button>
+					</form>
+					<small>Made by <a href="https://trueflux.agency">TrueFlux</a>.</small>
+				</main>
+				<script>
+					var input = document.getElementById("k");
+					if (new URLSearchParams(location.search).has("k")) document.getElementById("wrong").hidden = false;
+					document.getElementById("form").addEventListener("submit", function () { input.value = input.value.replace(/\s+/g, "").toUpperCase(); });
+				</script>
+				</body>
+				</html>
+				HTML
+		}
+	}
+}
