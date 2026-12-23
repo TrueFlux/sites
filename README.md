@@ -107,7 +107,7 @@ reaches every site.
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution | `{% include "shared/google_reviews.html" %}` |
 | `review_links.html` | Links to the business's reviews on Trustpilot, Checkatrade, MyBuilder, Rated People, Which? Trusted Traders and Yell, from `same_as`. Links only: those sites don't allow copying their reviews | `{% include "shared/review_links.html" %}` |
 | `google_map.html` | A Google map of the business from its place id, loaded only when the visitor taps "Show map" (no cookies until then) | `{% include "shared/google_map.html" %}` |
-| `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner on a demo, and a faint DEMO stamp over every page, on screen and in print | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
+| `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner, fixed to the top of a demo, and a faint DEMO stamp over every page, on screen and in print | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone, WhatsApp and social media icons | `{% include "shared/icons/phone.html" %}` |
 | `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |

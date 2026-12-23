@@ -1,8 +1,9 @@
-{#- A banner across the top of a demo, and a faint DEMO stamp repeated over
-    every page: a site built to show a prospect before they've bought it.
-    The banner scrolls away; the stamp doesn't, so a screenshot or a printed
-    page can't be passed off as the business's real site. Set `demo = true` under [extra] in zola.toml,
-    and include this first thing in <body>:
+{#- A banner fixed to the top of every page of a demo, and a faint DEMO
+    stamp repeated over it: a site built to show a prospect before they've
+    bought it. Both stay in view however far the page is scrolled, so a
+    screenshot can't be passed off as the business's real site. They print
+    too, the banner on the first page only. Set `demo = true` under [extra]
+    in zola.toml, and include this first thing in <body>:
 
       {% include "shared/demo_banner.html" %}
 
@@ -10,22 +11,60 @@
     sitemap keep every page of a demo out of search results. Going live is
     removing `demo = true`.
 
-    It has its own styles, so it looks the same on every demo; the site's
-    stylesheet can override .demo-banner.
+    It has its own styles, so it looks the same on every demo.
+
+    The banner's height is in --demo-banner-height, kept up to date as its
+    text wraps. The page starts below the banner, and in-page links stop
+    below it. Anything the site makes sticky or fixed to the top has to
+    leave room for it, or the banner covers it:
+
+      top: var(--demo-banner-height, 0px)
+
+    Without the banner that's 0, so it can stay once the site goes live. A
+    site that sets its own scroll-padding-top should add the height to it.
 
     The stamp (.demo-stamp) never blocks taps, and screen readers skip it.
     It has a z-index of 1, so it's over the page's content but under the
     call bar and the WhatsApp panel. Anything a site gives a higher z-index
     isn't stamped, so keep those to menus and bars, not whole sections. #}
 {%- if config.extra.demo %}
-		<div class=demo-banner role=note style="position:relative;z-index:1000;margin:0;padding:.6rem 1rem;background:#111;color:#fff;font:500 .9rem/1.4 system-ui,sans-serif;text-align:center">
-			Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency style="color:inherit;text-decoration:underline">TrueFlux</a>
+		{#- The outer element keeps the banner's space at the top of the page. #}
+		<div class=demo-banner-space>
+			<div class=demo-banner role=note>
+				Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency>TrueFlux</a>
+			</div>
 		</div>
 		<div class=demo-stamp aria-hidden=true></div>
 		<style>
+			/* Close enough until the script below measures it, and without JavaScript. */
+			:where(:root) { --demo-banner-height: 2.5rem; }
+			/* Some sites' overflow styles make the body scroll, not the page. */
+			:where(:root, body) { scroll-padding-top: var(--demo-banner-height); }
+			.demo-banner-space { height: var(--demo-banner-height); }
+			.demo-banner { position: fixed; inset: 0 0 auto; z-index: 1000; box-sizing: border-box; margin: 0; padding: .6rem 1rem; background: #111; color: #fff; font: 500 .9rem/1.4 system-ui, sans-serif; text-align: center; }
+			.demo-banner a { color: inherit; text-decoration: underline; }
+			@media (max-width: 40rem) {
+				:where(:root) { --demo-banner-height: 3.5rem; }
+				.demo-banner { padding: .5rem .75rem; font-size: .8rem; }
+			}
+			/* A fixed banner would print over the text of every page. */
+			@media print {
+				.demo-banner-space { height: auto; }
+				.demo-banner { position: static; }
+			}
 			/* The letters are drawn as shapes, so they need no font. Browsers leave backgrounds out when printing without print-color-adjust. */
 			.demo-stamp { position: fixed; inset: 0; z-index: 1; opacity: .08; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Cpath transform='translate(160 120) rotate(-30) translate(-124 -30)' fill='none' stroke='%23808080' stroke-width='11' d='M6 0V60H18A30 30 0 0 0 18 0ZM100 0H68V60H100M68 30H95M124 63V0L148 36L172 0V63M192 30A26 30 0 0 1 244 30A26 30 0 0 1 192 30Z'/%3E%3C/svg%3E") center top; }
 			/* Keeps the call bar above the stamp if the site gives it no z-index of its own. */
 			:where(nav:has(> a.call[data-track=call])) { z-index: 2; }
 		</style>
+		<script>
+		(function () {
+			var banner = document.querySelector(".demo-banner");
+			var measure = function () {
+				document.documentElement.style.setProperty("--demo-banner-height", banner.getBoundingClientRect().height + "px");
+			};
+			measure();
+			if (window.ResizeObserver) new ResizeObserver(measure).observe(banner);
+		})();
+		</script>
 {%- endif %}
