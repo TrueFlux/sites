@@ -21,6 +21,15 @@ if [ -z "$DOMAIN" ]; then
   exit 1
 fi
 
+# A demo (`demo = true` under [extra]) gets an empty _demo file, which tells
+# the server to show it only to visitors with its access code (see
+# snippets/common/demo-access). Going live is removing `demo = true`: the
+# next deploy leaves the file out, and --delete removes it from the server.
+rm -f public/_demo
+if grep -Eq '^[[:space:]]*demo[[:space:]]*=[[:space:]]*true' zola.toml; then
+  : > public/_demo
+fi
+
 REMOTE=deploy@static.trueflux.agency
 
 rsync -rlpvz --mkpath --delete -og --chown :caddy --chmod=D770,F660 public/* "$REMOTE":/usr/share/caddy/"$DOMAIN"

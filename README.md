@@ -187,6 +187,12 @@ There's nothing to set up on the server. Caddy serves any directory in
   - **A demo:** set `base_url` to `https://<name>.trueflux.agency`. The
     wildcard DNS record already covers it, and Caddy gets its certificate
     on the first visit.
+    With `demo = true` in `zola.toml`, the deploy adds a `_demo` file, and
+    the server only shows the site to visitors with its access code (see
+    `snippets/common/demo-access/Caddyfile`). The demo builder also adds
+    `static/_access/<code>`, with the code from TrueFlux's admin; without
+    it, everyone gets the "Enter your code" page. Real sites never set
+    `demo = true`, so they're never checked.
   - **A client's domain:** point its DNS at the server (a `CNAME` to
     `static.trueflux.agency`, or an `A` record to `168.144.9.109` for an apex
     domain), and set `base_url` to it. Caddy gets a certificate on the first

@@ -7,6 +7,7 @@
 }
 
 import snippets/common/trueflux-static/Caddyfile
+import snippets/common/demo-access/Caddyfile
 
 # Answers Caddy's "may I get a certificate for this domain?" question: only
 # if we host a directory for it (or for it without a leading www.).
@@ -41,6 +42,8 @@ http://127.0.0.1:5555 {
 	route {
 		error @unknown 404
 	}
+	# Only visitors with the demo's code from our letter see it.
+	import demo-access
 	import trueflux-static
 }
 
