@@ -11,6 +11,15 @@
     sitemap keep every page of a demo out of search results. Going live is
     removing `demo = true`.
 
+    Reads from [extra] in zola.toml:
+
+      site_name         the business the demo is for
+      removal_url       optional: the business's own page for having the demo
+                        taken down. The banner links to it as "Don't want
+                        this? Remove it", and shows nothing extra without it.
+                        It's private to the business, so only set it on a
+                        demo that needs an access code
+
     It has its own styles, so it looks the same on every demo.
 
     The banner's height is in --demo-banner-height, kept up to date as its
@@ -32,6 +41,9 @@
 		<div class=demo-banner-space>
 			<div class=demo-banner role=note>
 				Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency>TrueFlux</a>
+				{%- if config.extra.removal_url %}
+				<span class=demo-banner-removal>Don't want this? <a href="{{ config.extra.removal_url | safe }}">Remove it</a></span>
+				{%- endif %}
 			</div>
 		</div>
 		<div class=demo-stamp aria-hidden=true></div>
@@ -43,6 +55,7 @@
 			.demo-banner-space { height: var(--demo-banner-height); }
 			.demo-banner { position: fixed; inset: 0 0 auto; z-index: 1000; box-sizing: border-box; margin: 0; padding: .6rem 1rem; background: #111; color: #fff; font: 500 .9rem/1.4 system-ui, sans-serif; text-align: center; }
 			.demo-banner a { color: inherit; text-decoration: underline; }
+			.demo-banner-removal { display: inline-block; margin-left: .75rem; }
 			@media (max-width: 40rem) {
 				:where(:root) { --demo-banner-height: 3.5rem; }
 				.demo-banner { padding: .5rem .75rem; font-size: .8rem; }
