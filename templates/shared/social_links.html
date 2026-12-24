@@ -13,9 +13,27 @@
       {% set social_links_class = "footer-social" %}
       {% include "shared/social_links.html" %}
 
-    Each link has a class for its site (.facebook, .instagram, .tiktok,
-    .youtube, .x); how they look is up to the site's stylesheet. #}
+    Only the icons show. Each link's label ("Facebook") is hidden here, not
+    by the site's stylesheet, so it can't spill out of a small button, and
+    screen readers and the link's tooltip say "{site_name} on Facebook". To
+    show the labels beside the icons, set this before the include:
+
+      {% set social_links_labels = true %}
+
+    What it styles itself: the list is a row that wraps, with a gap and no
+    bullets, and each icon is lined up with its label. Any rule in the site's
+    stylesheet for the list's class, or for the links in it, overrides that.
+    The exceptions are the hidden labels and, with labels showing, a link's
+    minimum width, which stops its label spilling out: leave those alone.
+
+    What's left to the site: colours, the shape and size of the links (big
+    enough to tap), and hover and focus states. Don't fix the links' width or
+    height with labels showing, so they can fit their label. Each link has a
+    class for its site (.facebook, .instagram, .tiktok, .youtube, .x).
+
+    Reads site_name from [extra] in zola.toml, as head.html does. #}
 {%- set site = config.extra %}
+{%- set show_labels = social_links_labels | default(value=false) %}
 {%- set_global social_links = [] %}
 {%- for url in site.same_as | default(value=[]) %}
 {%- if "facebook.com/" in url %}{% set_global social_links = social_links | concat(with=["facebook|Facebook|" ~ url]) %}
@@ -26,16 +44,23 @@
 {%- endif %}
 {%- endfor %}
 {%- if social_links %}
-		<ul class="{{ social_links_class | default(value='social-links') }}">
+		<style>
+			/* :where() gives these no specificity, so the site's stylesheet wins. */
+			:where([data-social-links]) { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+			:where([data-social-links] a) { display: flex; align-items: center; justify-content: center; gap: .5em; }
+			:where([data-social-links] svg) { flex: none; }
+		</style>
+		<ul class="{{ social_links_class | default(value='social-links') }}" data-social-links>
 			{%- for link in social_links %}
 			{%- set parts = link | split(pat="|") %}
-			<li><a class={{ parts[0] }} href="{{ parts[2] }}" rel="me noopener" target=_blank>
+			{%- set link_name = site.site_name ~ " on " ~ parts[1] %}
+			<li><a class={{ parts[0] }} href="{{ parts[2] }}" rel="me noopener" target=_blank aria-label="{{ link_name }}" title="{{ link_name }}"{% if show_labels %} style="min-width:max-content"{% endif %}>
 				{%- if parts[0] == "facebook" %}{% include "shared/icons/facebook.html" %}
 				{%- elif parts[0] == "instagram" %}{% include "shared/icons/instagram.html" %}
 				{%- elif parts[0] == "tiktok" %}{% include "shared/icons/tiktok.html" %}
 				{%- elif parts[0] == "youtube" %}{% include "shared/icons/youtube.html" %}
 				{%- else %}{% include "shared/icons/x.html" %}
-				{%- endif %}<span>{{ parts[1] }}</span></a></li>
+				{%- endif %}<span{% if not show_labels %} style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"{% endif %}>{{ parts[1] }}</span></a></li>
 			{%- endfor %}
 		</ul>
 {%- endif %}
