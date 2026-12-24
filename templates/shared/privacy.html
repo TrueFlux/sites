@@ -1,0 +1,153 @@
+{#- The text of the site's privacy policy, written from the settings in
+    zola.toml, so it only covers the shared features the site uses. It's
+    placeholder text, not legal advice: the business has to check it before
+    the site goes live. The site's own templates/privacy.html adds the
+    heading and layout around it (see the README):
+
+      <h1>{{ page.title }}</h1>
+      {% include "shared/privacy.html" %}
+
+    What we can't know shows as a highlighted "[to confirm]" until it's set
+    under [extra.privacy] in zola.toml. bin/deploy-site won't deploy a site
+    without `demo = true` while any are left:
+
+      address           the business's address, as one line
+      ico_registration  its ICO registration number, or false to leave the
+                        line out, for a business that doesn't have to
+                        register
+      enquiries_kept    how long it keeps enquiries, to follow "for", e.g.
+                        "12 months after we last hear from you"
+
+    Reads from [extra] in zola.toml (the build fails if site_name, or both
+    email and phone, are missing):
+
+      site_name           required: the business's name
+      email, phone        at least one: how to contact it
+      demo                adds a note that this is a placeholder, and the
+                          demo's access cookie
+      contact_form_token  adds the contact form, with Turnstile
+      whatsapp            adds WhatsApp
+      google_place_id     with google_reviews_key, adds Google reviews; with
+                          that or google_maps_key, adds the Google map
+      ga_measurement_id   adds Google Analytics
+
+    A site can have those keys without using the feature. Turn its section
+    off (or on) before the include:
+
+      {% set privacy_map = false %}
+      {% set privacy_reviews = false %}
+
+    A site that loads anything else from another company, or sets cookies of
+    its own, has to add that to its page itself.
+
+    The headings are h2s. How it all looks is up to the site's stylesheet;
+    the note is .privacy-note and each placeholder .privacy-to-confirm. If
+    the page's front matter has an `updated` date, it's shown first. #}
+{%- set site = config.extra %}
+{%- if not site.site_name %}{{ throw(message="shared/privacy.html: set site_name under [extra] in zola.toml") }}{% endif %}
+{%- if not site.email and not site.phone %}{{ throw(message="shared/privacy.html: set email or phone under [extra] in zola.toml") }}{% endif %}
+{%- set details = site.privacy | default(value=false) %}
+{%- set place_id = site.google_place_id | default(value="") %}
+{%- set reviews_key = site.google_reviews_key | default(value="") %}
+{%- set map_key = site.google_maps_key | default(value=reviews_key) %}
+{%- set has_reviews = place_id and reviews_key %}
+{%- set has_map = place_id and map_key %}
+{%- set has_reviews = privacy_reviews | default(value=has_reviews) %}
+{%- set has_map = privacy_map | default(value=has_map) %}
+{%- set to_confirm = "<mark class=privacy-to-confirm>[to confirm]</mark>" %}
+{%- if site.demo %}
+		<p class=privacy-note role=note><strong>Placeholder privacy policy:</strong> to be checked and completed with {{ site.site_name }} before the site goes live.</p>
+		<style>
+			:where(.privacy-note) { padding: .9rem 1.1rem; border: 2px solid #8a5a00; border-radius: 8px; background: #fff4d6; color: #1d1d1d; }
+		</style>
+{%- endif %}
+		<style>
+			:where(.privacy-to-confirm) { padding: 0 .25em; background: #ffe08a; color: #1d1d1d; font-weight: 600; }
+		</style>
+		{%- if page.updated %}
+		<p>Last updated: {{ page.updated | date(format="%-d %B %Y") }}</p>
+		{%- endif %}
+
+		<h2>Who we are</h2>
+		<p>This website belongs to {{ site.site_name }}. We decide how the personal information described here is used, which makes us its "controller" in data protection law.</p>
+		<ul>
+			<li>Address: {% if details.address %}{{ details.address }}{% else %}{{ to_confirm | safe }}{% endif %}</li>
+			{%- if site.email %}
+			<li>Email: <a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+			{%- endif %}
+			{%- if site.phone %}
+			<li>Phone: <a href="tel:{{ site.phone }}">{{ site.phone | replace(from="+44", to="0") }}</a></li>
+			{%- endif %}
+			{%- if details.ico_registration is undefined or details.ico_registration == "" %}
+			<li>Information Commissioner's Office (ICO) registration: {{ to_confirm | safe }}</li>
+			{%- elif details.ico_registration %}
+			<li>Information Commissioner's Office (ICO) registration: {{ details.ico_registration }}</li>
+			{%- endif %}
+		</ul>
+
+		<h2>What we collect and why</h2>
+		{%- if site.contact_form_token %}
+		<p>When you send us an enquiry through the contact form, we receive your name, your email address, your phone number if you give it, and your message.</p>
+		{%- endif %}
+		<p>If you {% if site.phone and site.email %}phone or email{% elif site.phone %}phone{% else %}email{% endif %} us{% if site.whatsapp %}, or message us on WhatsApp{% endif %}, we receive your contact details and whatever you tell us.</p>
+		<p>We use this to reply to you, to quote for work and, if you go ahead, to carry it out. The law allows this because you've asked us to take steps before entering into a contract, or because we have a legitimate interest in answering the people who contact us.</p>
+		<p>You don't have to give us any of this, but we can't reply without a way to contact you.</p>
+
+		<h2>Who else handles it</h2>
+		<ul>
+			<li><strong>TrueFlux</strong> hosts this website for us
+				{%- if site.contact_form_token %}, and runs the contact form, which emails your enquiry to us{% endif %}.</li>
+			{%- if site.contact_form_token %}
+			<li><strong>Cloudflare</strong> provides Turnstile, which checks that the contact form is being used by a person and not a program sending spam. It loads on pages with the form, and uses technical information such as your IP address and details of your browser. We have a legitimate interest in stopping spam. See <a href="https://www.cloudflare.com/privacypolicy/" rel=noopener target=_blank>Cloudflare's privacy policy</a>.</li>
+			{%- endif %}
+			{%- if has_reviews or has_map %}
+			<li><strong>Google</strong> provides our
+				{%- if has_reviews and has_map %} reviews and map. The reviews load from Google when you scroll near them, and the map only if you tap "Show map"
+				{%- elif has_reviews %} reviews, which load from Google when you scroll near them
+				{%- else %} map, which only loads if you tap "Show map"
+				{%- endif %}. Google then receives technical information such as your IP address and details of your browser. See <a href="https://policies.google.com/privacy" rel=noopener target=_blank>Google's privacy policy</a>.</li>
+			{%- endif %}
+			{%- if site.whatsapp %}
+			<li><strong>WhatsApp</strong>, which is owned by Meta, handles any messages you send us there. Nothing is sent from this website: our WhatsApp buttons open WhatsApp, and you choose whether to send the message. See <a href="https://www.whatsapp.com/legal/privacy-policy" rel=noopener target=_blank>WhatsApp's privacy policy</a>.</li>
+			{%- endif %}
+			{%- if site.ga_measurement_id %}
+			<li><strong>Google Analytics</strong> tells us how many people visit this website and how they use it, such as the pages they look at and whether they tap to call us. It uses cookies (see below) and receives technical information such as your IP address and details of your browser. See <a href="https://policies.google.com/technologies/partner-sites" rel=noopener target=_blank>how Google uses this information</a>.</li>
+			{%- endif %}
+		</ul>
+		<p>Some of these companies may handle information outside the UK. When they do, UK law requires it to be protected.</p>
+
+		<h2>How long we keep it</h2>
+		<p>We keep enquiries for {% if details.enquiries_kept %}{{ details.enquiries_kept }}{% else %}{{ to_confirm | safe }}{% endif %}. If you become a customer, we keep the records of your work for as long as the law requires, such as for tax.</p>
+
+		<h2>Cookies</h2>
+		{%- if site.demo or site.ga_measurement_id or has_map %}
+		<p>Cookies are small files a website stores on your device. This website uses:</p>
+		<ul>
+			{%- if site.demo %}
+			<li><strong>The demo's access cookie</strong> (<code>trueflux_demo</code>), which remembers that you entered the code to see this demo, for up to a year. It's strictly necessary, so it doesn't need your consent. It won't be used once the site goes live.</li>
+			{%- endif %}
+			{%- if site.ga_measurement_id %}
+			<li><strong>Google Analytics cookies</strong> (names starting <code>_ga</code>), which tell one visitor from another, for up to two years.</li>
+			{%- endif %}
+			{%- if has_map %}
+			<li><strong>Google's cookies</strong>, which Google may set if you tap "Show map". They aren't set if you don't.</li>
+			{%- endif %}
+		</ul>
+		{%- else %}
+		<p>This website doesn't set any cookies of its own.</p>
+		{%- endif %}
+		<p>You can delete or block cookies in your browser's settings.</p>
+
+		<h2>Your rights</h2>
+		<p>You can ask us to:</p>
+		<ul>
+			<li>give you a copy of the information we hold about you</li>
+			<li>correct it if it's wrong</li>
+			<li>delete it, or limit how we use it</li>
+			<li>stop using it, where we rely on a legitimate interest</li>
+			<li>pass it to you or another company in a format a computer can read, where that applies</li>
+		</ul>
+		<p>To ask for any of these, {% if site.email %}email <a href="mailto:{{ site.email }}">{{ site.email }}</a>{% else %}call <a href="tel:{{ site.phone }}">{{ site.phone | replace(from="+44", to="0") }}</a>{% endif %}. It's free, and we have to reply within a month in most cases.</p>
+
+		<h2>If you're unhappy</h2>
+		<p>Please tell us first, so we can put it right. You can also complain to the Information Commissioner's Office, which oversees data protection in the UK, at <a href="https://ico.org.uk/make-a-complaint/" rel=noopener target=_blank>ico.org.uk/make-a-complaint</a> or on <a href="tel:+443031231113">0303 123 1113</a>.</p>
