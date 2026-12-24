@@ -19,6 +19,10 @@
                         this? Remove it", and shows nothing extra without it.
                         It's private to the business, so only set it on a
                         demo that needs an access code
+      contact_url       optional: TrueFlux's contact page, for a business that
+                        likes its demo. The banner links to it as "Like it?
+                        Get in touch", in a new tab, and shows nothing extra
+                        without it. It must already be encoded for a URL
 
     It has its own styles, so it looks the same on every demo.
 
@@ -41,6 +45,9 @@
 		<div class=demo-banner-space>
 			<div class=demo-banner role=note>
 				Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency>TrueFlux</a>
+				{%- if config.extra.contact_url %}
+				<span class=demo-banner-contact>Like it? <a href="{{ config.extra.contact_url | safe }}" target=_blank rel=noopener>Get in touch</a></span>
+				{%- endif %}
 				{%- if config.extra.removal_url %}
 				<span class=demo-banner-removal>Don't want this? <a href="{{ config.extra.removal_url | safe }}">Remove it</a></span>
 				{%- endif %}
@@ -55,9 +62,13 @@
 			.demo-banner-space { height: var(--demo-banner-height); }
 			.demo-banner { position: fixed; inset: 0 0 auto; z-index: 1000; box-sizing: border-box; margin: 0; padding: .6rem 1rem; background: #111; color: #fff; font: 500 .9rem/1.4 system-ui, sans-serif; text-align: center; }
 			.demo-banner a { color: inherit; text-decoration: underline; }
-			.demo-banner-removal { display: inline-block; margin-left: .75rem; }
+			.demo-banner-contact, .demo-banner-removal { display: inline-block; margin-left: .75rem; }
+			.demo-banner-contact a { display: inline-block; padding: 0 .6em; border-radius: 1em; background: #fff; color: #111; font-weight: 700; text-decoration: none; }
+			@media (max-width: 60rem) {
+				:where(:root) { --demo-banner-height: 3.75rem; }
+			}
 			@media (max-width: 40rem) {
-				:where(:root) { --demo-banner-height: 3.5rem; }
+				:where(:root) { --demo-banner-height: 4.5rem; }
 				.demo-banner { padding: .5rem .75rem; font-size: .8rem; }
 			}
 			/* A fixed banner would print over the text of every page. */
