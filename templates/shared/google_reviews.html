@@ -7,10 +7,23 @@
 
       {% include "shared/google_reviews.html" %}
 
-    Until the reviews load, or if they can't, it shows a link to read them
-    on Google Maps. How it looks is up to the site's stylesheet; the
-    classes are .google-reviews and its children below. Reads from [extra]
-    in zola.toml (the build fails if either is missing):
+    A "Leave a review" button always shows, linking to Google's page for
+    writing one. What's beside it depends on what Google returns:
+
+      reviews             the rating, how many, and the reviews below
+      no reviews          "No Google reviews yet. Be the first to leave
+                          one.", and .google-reviews-empty is added to
+                          .google-reviews, so the site can make the button
+                          its main action
+      nothing (not        a plain link to the business on Google Maps, since
+      loaded yet, or      we don't know whether it has reviews
+      it couldn't be)
+
+    How it looks is up to the site's stylesheet; the classes are
+    .google-reviews and its children below. The button is
+    .google-reviews-button, in .google-reviews-header with the summary. Those
+    two have plain default styles that any rule of the site's overrides.
+    Reads from [extra] in zola.toml (the build fails if either is missing):
 
       google_place_id     the business's Google place id
       google_reviews_key  a browser API key for the Places API (New),
@@ -18,8 +31,17 @@
 {%- set site = config.extra %}
 {%- if not site.google_place_id %}{{ throw(message="shared/google_reviews.html: set google_place_id under [extra] in zola.toml") }}{% endif %}
 {%- if not site.google_reviews_key %}{{ throw(message="shared/google_reviews.html: set google_reviews_key under [extra] in zola.toml") }}{% endif %}
+		<style>
+			/* :where() adds no weight, so the site's own rules always win. */
+			:where(.google-reviews-header) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+			:where(.google-reviews-summary) { margin: 0; }
+			:where(.google-reviews-button) { display: inline-block; padding: 0.7em 1.2em; border: 2px solid currentColor; border-radius: 0.4em; font-weight: 600; text-decoration: none; }
+		</style>
 		<div class="google-reviews" data-place-id="{{ site.google_place_id }}" data-key="{{ site.google_reviews_key }}">
-			<p class="google-reviews-summary"><a href="https://www.google.com/maps/place/?q=place_id:{{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">Read {{ site.site_name }}'s reviews on Google Maps</a></p>
+			<div class="google-reviews-header">
+				<p class="google-reviews-summary"><a href="https://www.google.com/maps/place/?q=place_id:{{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">See {{ site.site_name }} on Google Maps</a></p>
+				<a class="google-reviews-button" href="https://search.google.com/local/writereview?placeid={{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">Leave a review</a>
+			</div>
 			<ol class="google-reviews-list" hidden></ol>
 			<p class="google-reviews-notes" hidden>Most relevant first, as Google Maps orders them. Google doesn't verify reviews, but <a href="https://support.google.com/contributionpolicy/answer/7400114" rel="noopener" target="_blank">removes fake ones</a> when it finds them.</p>
 			<p class="google-reviews-attribution" hidden><span translate="no" style="font: 400 12px Roboto, Arial, sans-serif; color: #5e5e5e; white-space: nowrap">Google Maps</span></p>
@@ -39,8 +61,14 @@
 				var url = "https://places.googleapis.com/v1/places/" + encodeURIComponent(box.dataset.placeId) +
 					"?fields=rating,userRatingCount,reviews,googleMapsUri&languageCode=en-GB&key=" + encodeURIComponent(box.dataset.key);
 				fetch(url).then(function (response) { return response.ok ? response.json() : null; }).then(function (place) {
-					if (!place || !place.rating) return;
+					if (!place) return;
 					var summary = box.querySelector(".google-reviews-summary");
+					box.querySelector(".google-reviews-attribution").hidden = false;
+					if (!place.rating || !place.userRatingCount) {
+						summary.textContent = "No Google reviews yet. Be the first to leave one.";
+						box.classList.add("google-reviews-empty");
+						return;
+					}
 					summary.replaceChildren(
 						el("strong", { textContent: place.rating.toFixed(1) + " ★" }),
 						" from " + place.userRatingCount + " Google review" + (place.userRatingCount === 1 ? "" : "s") + " · ",
@@ -67,7 +95,6 @@
 					});
 					list.hidden = !list.children.length;
 					box.querySelector(".google-reviews-notes").hidden = list.hidden;
-					box.querySelector(".google-reviews-attribution").hidden = false;
 				}).catch(function () {});
 			};
 			if (!window.IntersectionObserver) return load();
