@@ -108,6 +108,8 @@ reaches every site.
 | `review_links.html` | Links to the business's reviews on Trustpilot, Checkatrade, MyBuilder, Rated People, Which? Trusted Traders and Yell, from `same_as`. Links only: those sites don't allow copying their reviews | `{% include "shared/review_links.html" %}` |
 | `google_map.html` | A Google map of the business from its place id, loaded only when the visitor taps "Show map" (no cookies until then) | `{% include "shared/google_map.html" %}` |
 | `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner, fixed to the top of a demo, with a link to get in touch if `contact_url` is set and one to remove it if `removal_url` is, and a faint DEMO stamp over every page, on screen and in print | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
+| `privacy.html` | The text of the site's privacy policy, covering the shared features it uses | `{% include "shared/privacy.html" %}` in the privacy page's template (see [Privacy policy](#privacy-policy)) |
+| `privacy_link.html` | A link to the privacy policy | `{% include "shared/privacy_link.html" %}` in every page's footer |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone, WhatsApp and social media icons | `{% include "shared/icons/phone.html" %}` |
 | `sitemap.xml`, `robots.txt` | A sitemap without the noindex pages, and a `robots.txt` pointing at it | Linked in as the site's own |
@@ -135,6 +137,7 @@ says which, rather than falling back to a default.
 | `[extra] google_maps_key` | Optional | A browser key with the Maps Embed API enabled, for `google_map.html`. Without it the map uses `google_reviews_key`, so enable the Maps Embed API on that key |
 | `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button or panel without the number |
 | `[extra] whatsapp_note` | Optional | The line under the WhatsApp panel's heading, only if it's true (for example, when they say how fast they reply) |
+| `[extra.privacy] address`, `ico_registration`, `enquiries_kept` | Required for the privacy policy to go live | What only the business can tell us (see [Privacy policy](#privacy-policy)) |
 
 A page's front matter can list its FAQs, which `head.html` adds as
 structured data. Show the same list in the page's template, so the two
@@ -167,6 +170,56 @@ The form posts to `https://trueflux.agency/api/contact_form` (TrueFlux's
     use macros imported by the page itself.
   - The Turnstile widget only renders on domains listed in its Cloudflare
     dashboard config, so a new site's domain needs adding there.
+
+#### Privacy policy
+
+Every site needs a privacy policy, linked from the footer of every page.
+`shared/privacy.html` writes it from `zola.toml`: who the business is, what
+it collects, who else handles it, how long it's kept, cookies, and the
+visitor's rights. The contact form, WhatsApp, Google reviews, the map and
+Google Analytics are each covered only if they're set up. **It's placeholder
+text, not legal advice: the business has to check it before the site goes
+live.**
+
+Add `content/privacy.md`:
+
+```toml
++++
+title = "Privacy policy"
+description = "What we do with your information when you visit this website or contact us."
+template = "privacy.html"
++++
+```
+
+and `templates/privacy.html`, with the site's own base template, block and
+layout:
+
+```jinja
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+{% include "shared/privacy.html" %}
+{% endblock content %}
+```
+
+then `{% include "shared/privacy_link.html" %}` in the footer.
+
+  - What we can't know shows as a highlighted `[to confirm]`. Once the
+    business has told us, set it at the end of `zola.toml`:
+
+    ```toml
+    [extra.privacy]
+    address = "1 High Street, Anytown, AB1 2CD"
+    ico_registration = "ZA000000"  # or false, if they don't have to register
+    enquiries_kept = "12 months after we last hear from you"
+    ```
+
+  - On a demo, a note at the top says it's a placeholder.
+  - The template goes by which settings are there. If the site has the
+    Google keys but no map, put `{% set privacy_map = false %}` before the
+    include (or `privacy_reviews`, if it has no reviews).
+  - If the site loads anything else from another company, or sets cookies of
+    its own, add that to the page.
 
 ### Changing shared tooling
 

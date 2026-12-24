@@ -1,0 +1,12 @@
+{#- A link to the site's privacy policy, for the footer of every page:
+
+      {% include "shared/privacy_link.html" %}
+
+    It links to content/privacy.md, and the build fails if that doesn't
+    exist (see privacy.html for what goes in it). For a page somewhere else,
+    set its path before the include:
+
+      {% set privacy_page = "@/legal/privacy.md" %}
+
+    How it looks is up to the site's stylesheet: .privacy-link. #}
+		<a class=privacy-link href="{{ get_url(path=privacy_page | default(value='@/privacy.md')) | safe }}">Privacy policy</a>
