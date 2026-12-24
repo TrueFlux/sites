@@ -30,6 +30,19 @@ if grep -Eq '^[[:space:]]*demo[[:space:]]*=[[:space:]]*true' zola.toml; then
   : > public/_demo
 fi
 
+# A demo's privacy policy marks what the business still has to tell us as
+# "[to confirm]" (see templates/shared/privacy.html). A real site can't go
+# live with any left.
+if [ ! -e public/_demo ]; then
+  UNCONFIRMED=$(grep -rlF --include='*.html' '[to confirm]' public || true)
+  if [ -n "$UNCONFIRMED" ]; then
+    echo "bin/deploy: not deployed: these pages still say \"[to confirm]\":" >&2
+    echo "$UNCONFIRMED" | sed 's/^/  /' >&2
+    echo "For the privacy policy, set address, ico_registration and enquiries_kept under [extra.privacy] in zola.toml, once the business has confirmed them, then build again." >&2
+    exit 1
+  fi
+fi
+
 REMOTE=deploy@static.trueflux.agency
 
 rsync -rlpvz --mkpath --delete -og --chown :caddy --chmod=D770,F660 public/* "$REMOTE":/usr/share/caddy/"$DOMAIN"

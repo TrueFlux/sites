@@ -8,7 +8,8 @@
       {% include "shared/privacy.html" %}
 
     What we can't know shows as a highlighted "[to confirm]" until it's set
-    under [extra.privacy] in zola.toml:
+    under [extra.privacy] in zola.toml. bin/deploy-site won't deploy a site
+    without `demo = true` while any are left:
 
       address           the business's address, as one line
       ico_registration  its ICO registration number, or false to leave the

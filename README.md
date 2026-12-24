@@ -127,7 +127,7 @@ says which, rather than falling back to a default.
 | `[extra] og_image` | Required, unless the template sets `og_image` | The 1200×630 share image, a path in `static/`. The build fails if the file doesn't exist. A template can instead set `og_image` to an image's URL before including `head.html`, e.g. one made with `resize_image` |
 | `[extra] contact_form_token` | Required for the contact form | From the site's contact form in TrueFlux's admin |
 | `[extra] phone` | Required for the call bar | Phone number, in E.164 (`+44...`); also added to the structured data |
-| `[extra] demo` | Optional | `true` while the site is a demo: the banner and DEMO stamp show, and every page is kept out of search results and the sitemap. Going live is removing it |
+| `[extra] demo` | Optional | `true` while the site is a demo: the banner and DEMO stamp show, and every page is kept out of search results and the sitemap. Going live is removing it, and the deploy then fails while any page still says `[to confirm]` (see [Privacy policy](#privacy-policy)) |
 | `[extra] removal_url` | Optional | On a demo, the business's private link for having it taken down, which the banner shows as "Don't want this? Remove it". The demo builder sets it. Nothing shows without it, or without `demo = true`; remove both when going live |
 | `[extra] contact_url` | Optional | On a demo, the link to TrueFlux's contact page, already encoded for a URL, which the banner shows as "Like it? Get in touch". The demo builder sets it. Nothing shows without it, or without `demo = true`; remove it when going live |
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
@@ -214,7 +214,8 @@ then `{% include "shared/privacy_link.html" %}` in the footer.
     enquiries_kept = "12 months after we last hear from you"
     ```
 
-  - On a demo, a note at the top says it's a placeholder.
+  - On a demo, a note at the top says it's a placeholder. Once `demo = true`
+    is removed, `bin/deploy` fails while any page still says `[to confirm]`.
   - The template goes by which settings are there. If the site has the
     Google keys but no map, put `{% set privacy_map = false %}` before the
     include (or `privacy_reviews`, if it has no reviews).
