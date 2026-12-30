@@ -109,6 +109,7 @@ reaches every site.
 | `google_map.html` | A Google map of the business from its place id, loaded only when the visitor taps "Show map" (no cookies until then) | `{% include "shared/google_map.html" %}` |
 | `demo_banner.html` | The "Demo prepared for … by TrueFlux" banner, fixed to the top of a demo, with a link to get in touch if `contact_url` is set and one to remove it if `removal_url` is, and a faint DEMO stamp over every page, on screen and in print | `{% include "shared/demo_banner.html" %}` first thing in `<body>` |
 | `privacy.html` | The text of the site's privacy policy, covering the shared features it uses | `{% include "shared/privacy.html" %}` in the privacy page's template (see [Privacy policy](#privacy-policy)) |
+| `pricing.html` | The body of a pricing page: how the business prices, a price list of its usual jobs, its terms, how to pay, FAQs, and buttons to call or get a quote | `{% include "shared/pricing.html" %}` in the pricing page's template (see [Pricing page](#pricing-page)) |
 | `privacy_link.html` | A link to the privacy policy | `{% include "shared/privacy_link.html" %}` in every page's footer |
 | `tracking.html` | Counts call and WhatsApp taps and form submissions in Google Analytics | `{% include "shared/tracking.html" %}` before `</body>` |
 | `icons/` | Phone, WhatsApp and social media icons | `{% include "shared/icons/phone.html" %}` |
@@ -127,7 +128,7 @@ says which, rather than falling back to a default.
 | `[extra] og_image` | Required, unless the template sets `og_image` | The 1200×630 share image, a path in `static/`. The build fails if the file doesn't exist. A template can instead set `og_image` to an image's URL before including `head.html`, e.g. one made with `resize_image` |
 | `[extra] contact_form_token` | Required for the contact form | From the site's contact form in TrueFlux's admin |
 | `[extra] phone` | Required for the call bar | Phone number, in E.164 (`+44...`); also added to the structured data |
-| `[extra] demo` | Optional | `true` while the site is a demo: the banner and DEMO stamp show, and every page is kept out of search results and the sitemap. Going live is removing it, and the deploy then fails while any page still says `[to confirm]` (see [Privacy policy](#privacy-policy)) |
+| `[extra] demo` | Optional | `true` while the site is a demo: the banner and DEMO stamp show, and every page is kept out of search results and the sitemap. Going live is removing it, and the deploy then fails while any page still says `[to confirm]` (see [Privacy policy](#privacy-policy) and [Pricing page](#pricing-page)) |
 | `[extra] removal_url` | Optional | On a demo, the business's private link for having it taken down, which the banner shows as "Don't want this? Remove it". The demo builder sets it. Nothing shows without it, or without `demo = true`; remove both when going live |
 | `[extra] contact_url` | Optional | On a demo, the link to TrueFlux's contact page, already encoded for a URL, which the banner shows as "Like it? Get in touch". The demo builder sets it. Nothing shows without it, or without `demo = true`; remove it when going live |
 | `[extra] ga_measurement_id` | Optional | Google Analytics; only loaded by `zola build` |
@@ -221,6 +222,78 @@ then `{% include "shared/privacy_link.html" %}` in the footer.
     include (or `privacy_reviews`, if it has no reviews).
   - If the site loads anything else from another company, or sets cookies of
     its own, add that to the page.
+
+#### Pricing page
+
+`shared/pricing.html` writes a pricing page from its front matter. Only use
+prices and terms the business has published or given us. Leave out what we
+don't know, and the page shows a highlighted `[to confirm]` in its place.
+
+Add `content/pricing.md` (these prices and terms are made up, to show the
+format):
+
+```toml
++++
+title = "Pricing"
+description = "What our usual jobs cost, and how we work out a price."
+template = "pricing.html"
+
+[extra.pricing]
+how = "We charge for the time a job takes. Quotes are free."
+vat = "included"  # or "added", for prices plus VAT, or "none", if they aren't VAT registered
+payment_methods = ["Bank transfer", "Card"]
+payment_due = "When the job is finished"
+
+[[extra.pricing.jobs]]
+name = "Tap replacement"
+price = "From £10"
+included = "Fitting and testing"
+not_included = "The new tap"
+
+[[extra.pricing.jobs]]
+name = "Boiler replacement, like for like"
+warranty = "[length to confirm]"
+
+[[extra.pricing.terms]]
+name = "Minimum charge"
+text = "One hour"
+
+[[extra.pricing.terms]]
+name = "If we can't get in"
+
+[[extra.faq]]
+question = "Do you charge a call-out fee?"
+answer = "[call-out fee to confirm]"
++++
+```
+
+and `templates/pricing.html`, with the site's own base template, block and
+layout:
+
+```jinja
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+{% include "shared/pricing.html" %}
+{% endblock content %}
+```
+
+  - Without `how`, `vat`, `payment_methods`, `payment_due`, a job's `price`
+    or a term's `text`, the page says `[to confirm]` there. Any other text can
+    say it too, or name what's missing, as above. End it with
+    `to confirm]`, so that it's highlighted and the deploy finds it.
+  - `price` is what the business says, word for word, but without the VAT,
+    which is added beside every price from `vat`. If one job's price is on a
+    different basis from the rest, give that job its own `vat`.
+  - On a demo, a note at the top says what's still to be confirmed, while
+    anything is. Once `demo = true` is removed, `bin/deploy` fails until it's
+    all been filled in.
+  - "Get a quote" links to `content/contact.md`. To link somewhere else, put
+    `{% set pricing_quote_url = "#enquiry" %}` before the include.
+  - The page's FAQs show on it, and `head.html` adds them as structured data,
+    so don't show them again in the site's template.
+  - The site's stylesheet decides how it looks. The template only lays it out,
+    and any rule of the site's overrides that. Its comment lists the options.
 
 ### Changing shared tooling
 

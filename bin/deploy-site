@@ -30,15 +30,24 @@ if grep -Eq '^[[:space:]]*demo[[:space:]]*=[[:space:]]*true' zola.toml; then
   : > public/_demo
 fi
 
-# A demo's privacy policy marks what the business still has to tell us as
-# "[to confirm]" (see templates/shared/privacy.html). A real site can't go
-# live with any left.
+# A demo's privacy policy and pricing page mark what the business still has
+# to tell us as "[to confirm]", or with what's missing, such as "[call-out fee
+# to confirm]" (see privacy.html and pricing.html in templates/shared). A real
+# site can't go live with any left. One can be in capitals or run over two
+# lines, so this ignores case and joins each page's lines before looking.
 if [ ! -e public/_demo ]; then
-  UNCONFIRMED=$(grep -rlF --include='*.html' '[to confirm]' public || true)
+  UNCONFIRMED=$(find public -name '*.html' -exec sh -c '
+    for page; do
+      if tr "\n\r\t" "   " < "$page" | grep -Eiq "to +confirm *\]"; then
+        echo "$page"
+      fi
+    done' sh {} +)
   if [ -n "$UNCONFIRMED" ]; then
     echo "bin/deploy: not deployed: these pages still say \"[to confirm]\":" >&2
     echo "$UNCONFIRMED" | sed 's/^/  /' >&2
-    echo "For the privacy policy, set address, ico_registration and enquiries_kept under [extra.privacy] in zola.toml, once the business has confirmed them, then build again." >&2
+    echo "Once the business has confirmed what's missing, set it, then build again:" >&2
+    echo "  - privacy policy: address, ico_registration and enquiries_kept under [extra.privacy] in zola.toml" >&2
+    echo "  - pricing page: the prices, terms and FAQs in the page's front matter" >&2
     exit 1
   fi
 fi
