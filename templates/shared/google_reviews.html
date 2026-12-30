@@ -27,23 +27,39 @@
 
       google_place_id     the business's Google place id
       google_reviews_key  a browser API key for the Places API (New),
-                          restricted to the sites' addresses #}
+                          restricted to the sites' addresses
+
+    And, if it's set:
+
+      google_reviews_min_rating
+                          the fewest stars a review can have and still be
+                          shown, a whole number from 1 to 5. Without it,
+                          every review Google returns is shown. It only
+                          chooses between those (five at most), so there can
+                          be fewer cards, or none. The rating, the number of
+                          reviews and the link to them all still cover every
+                          review, and the note under the cards says which
+                          are shown: Google's policies ask for a clear
+                          notice of how reviews are filtered, so don't hide
+                          it #}
 {%- set site = config.extra %}
 {%- if not site.google_place_id %}{{ throw(message="shared/google_reviews.html: set google_place_id under [extra] in zola.toml") }}{% endif %}
 {%- if not site.google_reviews_key %}{{ throw(message="shared/google_reviews.html: set google_reviews_key under [extra] in zola.toml") }}{% endif %}
+{%- set min_rating = site.google_reviews_min_rating | default(value=1) %}
+{%- if min_rating not in [1, 2, 3, 4, 5] %}{{ throw(message="shared/google_reviews.html: google_reviews_min_rating under [extra] in zola.toml must be a whole number from 1 to 5") }}{% endif %}
 		<style>
 			/* :where() adds no weight, so the site's own rules always win. */
 			:where(.google-reviews-header) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
 			:where(.google-reviews-summary) { margin: 0; }
 			:where(.google-reviews-button) { display: inline-block; padding: 0.7em 1.2em; border: 2px solid currentColor; border-radius: 0.4em; font-weight: 600; text-decoration: none; }
 		</style>
-		<div class="google-reviews" data-place-id="{{ site.google_place_id }}" data-key="{{ site.google_reviews_key }}">
+		<div class="google-reviews" data-place-id="{{ site.google_place_id }}" data-key="{{ site.google_reviews_key }}"{% if min_rating > 1 %} data-min-rating="{{ min_rating }}"{% endif %}>
 			<div class="google-reviews-header">
 				<p class="google-reviews-summary"><a href="https://www.google.com/maps/place/?q=place_id:{{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">See {{ site.site_name }} on Google Maps</a></p>
 				<a class="google-reviews-button" href="https://search.google.com/local/writereview?placeid={{ site.google_place_id | urlencode }}" rel="noopener" target="_blank">Leave a review</a>
 			</div>
 			<ol class="google-reviews-list" hidden></ol>
-			<p class="google-reviews-notes" hidden>Most relevant first, as Google Maps orders them. Google doesn't verify reviews, but <a href="https://support.google.com/contributionpolicy/answer/7400114" rel="noopener" target="_blank">removes fake ones</a> when it finds them.</p>
+			<p class="google-reviews-notes" hidden>{% if min_rating == 5 %}Only 5 star reviews are shown here, most relevant first, as{% elif min_rating > 1 %}Only reviews with {{ min_rating }} stars or more are shown here, most relevant first, as{% else %}Most relevant first, as{% endif %} Google Maps orders them. Google doesn't verify reviews, but <a href="https://support.google.com/contributionpolicy/answer/7400114" rel="noopener" target="_blank">removes fake ones</a> when it finds them.</p>
 			<p class="google-reviews-attribution" hidden><span translate="no" style="font: 400 12px Roboto, Arial, sans-serif; color: #5e5e5e; white-space: nowrap">Google Maps</span></p>
 		</div>
 		<script>
@@ -75,7 +91,8 @@
 						link(place.googleMapsUri, "Read them all on Google Maps")
 					);
 					var list = box.querySelector(".google-reviews-list");
-					(place.reviews || []).forEach(function (review) {
+					var minRating = Number(box.dataset.minRating || 0);
+					(place.reviews || []).filter(function (review) { return review.rating >= minRating; }).forEach(function (review) {
 						var author = review.authorAttribution || {};
 						var text = review.text || review.originalText;
 						list.append(el("li", { className: "google-review" }, [
