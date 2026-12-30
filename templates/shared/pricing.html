@@ -1,0 +1,191 @@
+{#- The body of the site's pricing page: how the business prices, its usual
+    jobs as a price list, its terms and how to pay, FAQs, and buttons to call
+    or get a quote. The site's own templates/pricing.html adds the heading
+    and layout around it (see the README):
+
+      <h1>{{ page.title }}</h1>
+      {% include "shared/pricing.html" %}
+
+    Everything it says comes from the page's front matter, as plain text:
+
+      [extra.pricing]
+      how                how the business works out its prices
+      vat                "included", "added" (prices are plus VAT), or "none"
+                         (it isn't VAT registered). Shown beside every price
+      payment_methods    a list, e.g. ["Bank transfer", "Card"]
+      payment_due        when payment is due
+
+      [[extra.pricing.jobs]]    required, one for each usual job
+      name               required: the job
+      price              exactly as the business puts it, in quotes, without
+                         the VAT: "From £10", "£10 an hour"
+      vat                optional: for a price that's not on the same basis
+                         as the rest
+      included           optional: what the price covers
+      not_included       optional: what it doesn't
+      warranty           optional: any warranty that comes with it
+
+      [[extra.pricing.terms]]   optional, one for each term
+      name               required, e.g. "Minimum charge"
+      text               the term
+
+      [[extra.faq]]             optional: the page's FAQs (see
+                                faq_schema.html), shown here too
+
+    Nothing is made up for what's missing. Without how, vat, payment_methods,
+    payment_due, a job's price or a term's text, the page shows a highlighted
+    "[to confirm]" there. The text of any other key can say it too, or name
+    what's missing: "[call-out fee to confirm]". On a demo, a note at the top
+    says so while there are any. bin/deploy-site won't deploy a site without
+    `demo = true` until they're all gone.
+
+    Reads from [extra] in zola.toml:
+
+      site_name          required: the business's name
+      phone              adds the call button
+      demo               adds the note
+
+    "Get a quote" links to content/contact.md. For anywhere else, such as a
+    form on the same page, set its address before the include:
+
+      {% set pricing_quote_url = "#enquiry" %}
+
+    The headings are h2s and h3s, each section has an id, and how it all
+    looks is up to the site's stylesheet. The defaults below only lay it out,
+    and any rule of the site's overrides them. #}
+{%- set site = config.extra %}
+{%- if not site.site_name %}{{ throw(message="shared/pricing.html: set site_name under [extra] in zola.toml") }}{% endif %}
+{%- set pricing = page.extra.pricing | default(value=false) %}
+{%- if not pricing or not pricing.jobs %}{{ throw(message="shared/pricing.html: list at least one [[extra.pricing.jobs]] in the page's front matter") }}{% endif %}
+{%- set vat = pricing.vat | default(value="") %}
+{%- set terms = pricing.terms | default(value=[]) %}
+{%- set faq = page.extra.faq | default(value=[]) %}
+{%- set vat_labels = ["", "included", "added", "none"] %}
+{%- if vat not in vat_labels %}{{ throw(message="shared/pricing.html: vat under [extra.pricing] has to be included, added or none") }}{% endif %}
+{#- How a placeholder ends, in capitals or not, and even over two lines, which
+    json_encode writes as \n. bin/deploy-site looks for the same. #}
+{%- set placeholder_end = "(?i)to(\s|\\[nrt])+confirm(\s|\\[nrt])*\]" %}
+{#- Look through it all first, as the note goes at the top. #}
+{%- set_global pricing_has_price = false %}
+{%- set_global pricing_vat_varies = false %}
+{%- set_global pricing_unconfirmed = not pricing.how or not vat or not pricing.payment_methods or not pricing.payment_due %}
+{%- for job in pricing.jobs %}
+	{%- if not job.name %}{{ throw(message="shared/pricing.html: every [[extra.pricing.jobs]] needs a name") }}{% endif %}
+	{%- if job.price is defined and job.price is number %}{{ throw(message="shared/pricing.html: put each job's price in quotes, as the business writes it, with its £") }}{% endif %}
+	{%- set job_vat = job.vat | default(value=vat) %}
+	{%- if job_vat not in vat_labels or job.vat is defined and not job.vat %}{{ throw(message="shared/pricing.html: a job's vat has to be included, added or none") }}{% endif %}
+	{%- if job_vat != vat %}{% set_global pricing_vat_varies = true %}{% endif %}
+	{%- if not job.price %}
+		{%- set_global pricing_unconfirmed = true %}
+	{%- elif job.price is not matching(placeholder_end) %}
+		{%- set_global pricing_has_price = true %}
+	{%- endif %}
+{%- endfor %}
+{%- for term in terms %}
+	{%- if not term.name %}{{ throw(message="shared/pricing.html: every [[extra.pricing.terms]] needs a name") }}{% endif %}
+	{%- if not term.text %}{% set_global pricing_unconfirmed = true %}{% endif %}
+{%- endfor %}
+{%- set pricing_text = pricing | json_encode %}
+{%- set faq_text = faq | json_encode %}
+{%- if pricing_text is matching(placeholder_end) or faq_text is matching(placeholder_end) %}{% set_global pricing_unconfirmed = true %}{% endif %}
+		<style>
+			/* :where() adds no weight, so the site's own rules always win. */
+			:where(.pricing-note) { padding: .9rem 1.1rem; border: 2px solid #8a5a00; border-radius: 8px; background: #fff4d6; color: #1d1d1d; }
+			:where(.pricing-to-confirm) { padding: 0 .25em; background: #ffe08a; color: #1d1d1d; font-weight: 600; }
+			:where(.pricing-jobs) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1.5rem 3rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+			:where(.pricing-job) { padding-top: 1rem; border-top: 1px solid currentColor; }
+			:where(.pricing-job-header) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+			:where(.pricing-job-header > *) { margin: 0; }
+			:where(.pricing-price strong) { font-size: 1.25em; }
+			:where(.pricing-job-details) { margin: .5rem 0 0; }
+			:where(.pricing-job-details dt) { display: inline; font-weight: 600; }
+			:where(.pricing-job-details dd) { display: inline; margin: 0; }
+			:where(.pricing-terms) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem 3rem; margin: 1rem 0 0; }
+			:where(.pricing-terms dt) { font-weight: 600; }
+			:where(.pricing-terms dd) { margin: .25rem 0 0; }
+			:where(.pricing-faq summary) { padding: .75rem 0; font-weight: 600; cursor: pointer; }
+			:where(.pricing-actions) { display: flex; flex-wrap: wrap; gap: .75rem; }
+			:where(.pricing-actions a) { display: inline-flex; align-items: center; gap: .5em; min-height: 3rem; box-sizing: border-box; padding: .7em 1.2em; border: 2px solid currentColor; border-radius: .4em; font-weight: 600; text-decoration: none; }
+			:where(.pricing-actions svg) { width: 1.25em; height: 1.25em; }
+		</style>
+		{#- Highlights every placeholder, wherever it is in the text, even with
+		    brackets inside it. #}
+		{%- filter regex_replace(pattern="(?i)\[([^\[\]<>]|\[[^\[\]<>]*\])*to\s+confirm\s*\]", rep="<mark class=pricing-to-confirm>$0</mark>") %}
+		{%- if site.demo and pricing_unconfirmed %}
+		<p class=pricing-note role=note>
+			{%- if pricing_has_price %}<strong>Parts of this page are still to be confirmed</strong> with {{ site.site_name }} before the site goes live. They're highlighted.
+			{%- else %}<strong>Example pricing page:</strong> prices to be confirmed with {{ site.site_name }}.
+			{%- endif %}</p>
+		{%- endif %}
+
+		<section class=pricing-section id=pricing-how>
+			<h2>How our pricing works</h2>
+			<p>{% if pricing.how %}{{ pricing.how }}{% else %}[how prices are worked out, to confirm]{% endif %}</p>
+		</section>
+
+		<section class=pricing-section id=pricing-jobs>
+			<h2>Typical prices</h2>
+			<p class=pricing-vat>
+				{%- if vat == "included" %}Prices include VAT
+				{%- elif vat == "added" %}VAT is added to these prices
+				{%- elif vat == "none" %}We aren't VAT registered, so there's no VAT to pay
+				{%- else %}Whether prices include VAT: [to confirm]
+				{%- endif %}
+				{%- if pricing_vat_varies %}, except where the price says otherwise{% endif %}.</p>
+			<ul class=pricing-jobs>
+				{%- for job in pricing.jobs %}
+				{%- set job_vat = job.vat | default(value=vat) %}
+				<li class=pricing-job>
+					<div class=pricing-job-header>
+						<h3>{{ job.name }}</h3>
+						<p class=pricing-price><strong>{% if job.price %}{{ job.price }}{% else %}From £[to confirm]{% endif %}</strong>
+							{%- if job_vat == "included" %} inc. VAT{% elif job_vat == "added" %} + VAT{% elif job_vat == "none" and pricing_vat_varies %} (no VAT){% endif %}</p>
+					</div>
+					{%- if job.included or job.not_included or job.warranty %}
+					<dl class=pricing-job-details>
+						{%- if job.included %}
+						<div><dt>Included:</dt> <dd>{{ job.included }}</dd></div>
+						{%- endif %}
+						{%- if job.not_included %}
+						<div><dt>Not included:</dt> <dd>{{ job.not_included }}</dd></div>
+						{%- endif %}
+						{%- if job.warranty %}
+						<div><dt>Warranty:</dt> <dd>{{ job.warranty }}</dd></div>
+						{%- endif %}
+					</dl>
+					{%- endif %}
+				</li>
+				{%- endfor %}
+			</ul>
+		</section>
+
+		<section class=pricing-section id=pricing-terms>
+			<h2>{% if terms %}Our terms and how to pay{% else %}How to pay{% endif %}</h2>
+			<dl class=pricing-terms>
+				{%- for term in terms %}
+				<div><dt>{{ term.name }}</dt> <dd>{% if term.text %}{{ term.text }}{% else %}[to confirm]{% endif %}</dd></div>
+				{%- endfor %}
+				<div><dt>Ways to pay</dt> <dd>{% if pricing.payment_methods %}{{ pricing.payment_methods | join(sep=", ") }}{% else %}[to confirm]{% endif %}</dd></div>
+				<div><dt>When payment is due</dt> <dd>{% if pricing.payment_due %}{{ pricing.payment_due }}{% else %}[to confirm]{% endif %}</dd></div>
+			</dl>
+		</section>
+		{%- if faq %}
+
+		<section class="pricing-section pricing-faq" id=pricing-faq>
+			<h2>Questions about our prices</h2>
+			{%- for item in faq %}
+			<details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details>
+			{%- endfor %}
+		</section>
+		{%- endif %}
+
+		<section class=pricing-section id=pricing-quote>
+			<h2>Get a price for your job</h2>
+			<p class=pricing-actions>
+				{%- if site.phone %}
+				<a class=call href="tel:{{ site.phone }}" data-track=call>{% include "shared/icons/phone.html" %}Call {{ site.phone | replace(from="+44", to="0") }}</a>
+				{%- endif %}
+				<a class=quote href="{% if pricing_quote_url %}{{ pricing_quote_url | safe }}{% else %}{{ get_url(path='@/contact.md') | safe }}{% endif %}">Get a quote</a>
+			</p>
+		</section>
+		{%- endfilter %}
