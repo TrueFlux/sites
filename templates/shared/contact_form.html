@@ -32,7 +32,14 @@
                                    plain text only
 
     Its look is up to the site's stylesheet; the form has the contact-form
-    class. #}
+    class.
+
+    On a demo (`demo = true` under [extra] in zola.toml), a note above the
+    button says enquiries go to TrueFlux, not to the business, in case the
+    business passes its demo on to a customer. It has its own colours and
+    spacing, so it's readable on any background, and takes the full width of
+    a form laid out in columns. Going live is removing `demo = true`, which
+    removes it. #}
 {%- import "shared/turnstile.html" as turnstile %}
 
 {% macro form(token, name="Name", email="Email", phone="Phone (optional)", message="Message", message_placeholder="", submit="Send message", button_class="", labels=true) %}
@@ -51,6 +58,10 @@
 		<textarea name=message required minlength=10 maxlength=5000 rows=5 placeholder="{% if message_placeholder %}{{ message_placeholder }}{% else %}{{ message }}{% endif %}" aria-label="{{ message }}"></textarea>
 		{%- endif %}
 		{{ turnstile::widget() }}
+		{%- if config.extra.demo %}
+		{#- A style attribute, so a site's own rules for paragraphs in its form can't make it unreadable. #}
+		<p style="box-sizing: border-box; grid-column: 1 / -1; width: 100%; max-width: none; margin: .5rem 0; padding: .5rem .75rem; background: #fff4d6; color: #1d1d1d; font: 400 .875rem/1.4 system-ui, sans-serif; letter-spacing: normal; text-align: left; text-transform: none; opacity: 1">This is a demo: enquiries go to TrueFlux, not to the business.</p>
+		{%- endif %}
 		<input type=submit value="{{ submit }}"{% if button_class %} class="{{ button_class }}"{% endif %}>
 	</form>
 {% endmacro form %}
