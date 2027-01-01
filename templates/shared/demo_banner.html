@@ -15,19 +15,22 @@
 
       site_name         the business the demo is for
       removal_url       optional: the business's own page for having the demo
-                        taken down. The banner links to it as "Don't want
-                        this? Remove it", and shows nothing extra without it.
+                        taken down. The banner links to it as "Remove demo"
+                        ("Remove" on phones), and shows nothing extra without it.
                         It's private to the business, so only set it on a
                         demo that needs an access code
       contact_url       optional: TrueFlux's contact page, for a business that
-                        likes its demo. The banner links to it as "Like it?
-                        Get in touch", in a new tab, and shows nothing extra
+                        likes its demo. The banner links to it as "Get in
+                        touch", in a new tab, and shows nothing extra
                         without it. It must already be encoded for a URL
 
-    It has its own styles, so it looks the same on every demo.
+    It has its own styles, and keeps the site's off it, so it looks the same
+    on every demo.
 
-    The banner's height is in --demo-banner-height, kept up to date as its
-    text wraps. The page starts below the banner, and in-page links stop
+    The banner is one row, 56px tall, and cuts off a name that's too long for
+    it. For people with larger text it grows, and its buttons go below the
+    name if they need to. Its height is in --demo-banner-height, kept up to
+    date as it does. The page starts below the banner, and in-page links stop
     below it. Anything the site makes sticky or fixed to the top has to
     leave room for it, or the banner covers it:
 
@@ -43,38 +46,64 @@
 {%- if config.extra.demo %}
 		{#- The outer element keeps the banner's space at the top of the page. #}
 		<div class=demo-banner-space>
-			<div class=demo-banner role=note>
-				Demo prepared for {{ config.extra.site_name }} by <a href=https://trueflux.agency>TrueFlux</a>
-				{%- if config.extra.contact_url %}
-				<span class=demo-banner-contact>Like it? <a href="{{ config.extra.contact_url | safe }}" target=_blank rel=noopener>Get in touch</a></span>
-				{%- endif %}
-				{%- if config.extra.removal_url %}
-				<span class=demo-banner-removal>Don't want this? <a href="{{ config.extra.removal_url | safe }}">Remove it</a></span>
+			<div id=demo-banner class=demo-banner role=note>
+				<div class=demo-banner-text>
+					<div class=demo-banner-name>Demo for {{ config.extra.site_name }}</div>
+					<div class=demo-banner-by>by <a href=https://trueflux.agency>TrueFlux</a></div>
+				</div>
+				{%- if config.extra.contact_url or config.extra.removal_url %}
+				<div class=demo-banner-actions>
+					{%- if config.extra.contact_url %}
+					<a class=demo-banner-contact href="{{ config.extra.contact_url | safe }}" target=_blank rel=noopener>{% include "shared/icons/mail.html" %}<span>Get in touch</span></a>
+					{%- endif %}
+					{%- if config.extra.removal_url %}
+					<a class=demo-banner-removal href="{{ config.extra.removal_url | safe }}">{% include "shared/icons/bin.html" %}<span>Remove<span class=demo-banner-wide> demo</span></span></a>
+					{%- endif %}
+				</div>
 				{%- endif %}
 			</div>
 		</div>
 		<div class=demo-stamp aria-hidden=true></div>
 		<style>
-			/* Close enough until the script below measures it, and without JavaScript. */
-			:where(:root) { --demo-banner-height: 2.5rem; }
+			/* Right at the default text size, until the script below measures it. In px, as rem would follow the site's root text size, which the banner doesn't. */
+			:where(:root) { --demo-banner-height: 56px; }
 			/* Some sites' overflow styles make the body scroll, not the page. */
 			:where(:root, body) { scroll-padding-top: var(--demo-banner-height); }
 			.demo-banner-space { height: var(--demo-banner-height); }
-			.demo-banner { position: fixed; inset: 0 0 auto; z-index: 1000; box-sizing: border-box; margin: 0; padding: .6rem 1rem; background: #111; color: #fff; font: 500 .9rem/1.4 system-ui, sans-serif; text-align: center; }
-			.demo-banner a { color: inherit; text-decoration: underline; }
-			.demo-banner-contact, .demo-banner-removal { display: inline-block; margin-left: .75rem; }
-			.demo-banner-contact a { display: inline-block; padding: 0 .6em; border-radius: 1em; background: #fff; color: #111; font-weight: 700; text-decoration: none; }
-			@media (max-width: 60rem) {
-				:where(:root) { --demo-banner-height: 3.75rem; }
-			}
-			@media (max-width: 40rem) {
-				:where(:root) { --demo-banner-height: 4.5rem; }
-				.demo-banner { padding: .5rem .75rem; font-size: .8rem; }
+			/* Clears whatever the site's styles set. The id makes these win over its classes. */
+			#demo-banner { all: initial; box-sizing: border-box; }
+			#demo-banner :is(div, a, span, svg) { all: unset; box-sizing: border-box; }
+			#demo-banner::before, #demo-banner::after, #demo-banner *::before, #demo-banner *::after { content: none; }
+			/* Sized from the visitor's own text size (medium), not the site's. */
+			#demo-banner { position: fixed; inset: 0 0 auto; z-index: 1000; display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5em; min-height: 3.5em; padding: 6px 12px; background: #111; color: #fff; font: 500 medium/1.3 system-ui, sans-serif; }
+			#demo-banner .demo-banner-text { display: block; flex: 1 1 5em; min-width: 0; }
+			#demo-banner .demo-banner-name { display: block; overflow: hidden; font-size: .9375em; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+			#demo-banner .demo-banner-by { display: block; font-size: .8125em; }
+			#demo-banner .demo-banner-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 8px; margin-left: auto; }
+			#demo-banner a { cursor: pointer; }
+			#demo-banner a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+			#demo-banner .demo-banner-by a { text-decoration: underline; }
+			#demo-banner svg { display: block; flex: none; width: 1.25em; height: 1.25em; fill: currentColor; }
+			#demo-banner path { fill: inherit; stroke: none; }
+			#demo-banner .demo-banner-actions a { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; white-space: nowrap; }
+			/* The border shows only in high contrast mode, which drops the background. */
+			#demo-banner .demo-banner-contact { padding: 0 12px; border: 1px solid transparent; border-radius: 22px; background: #fff; color: #111; font-size: .875em; font-weight: 700; }
+			#demo-banner .demo-banner-contact svg { display: none; }
+			#demo-banner .demo-banner-removal { flex-direction: column; gap: 2px; font-size: .75em; }
+			/* Phones show just "Remove", but screen readers still say "Remove demo". */
+			#demo-banner .demo-banner-wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+			@media (min-width: 40em) {
+				#demo-banner { gap: 0 1em; }
+				#demo-banner .demo-banner-actions { gap: 0 .75em; }
+				#demo-banner .demo-banner-contact svg { display: block; }
+				#demo-banner .demo-banner-contact { gap: .5em; padding: 0 1em; }
+				#demo-banner .demo-banner-removal { flex-direction: row; gap: .4em; padding: 0 .5em; font-size: .875em; }
+				#demo-banner .demo-banner-wide { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 			}
 			/* A fixed banner would print over the text of every page. */
 			@media print {
 				.demo-banner-space { height: auto; }
-				.demo-banner { position: static; }
+				#demo-banner { position: static; background: none; color: #111; }
 			}
 			/* The letters are drawn as shapes, so they need no font. Browsers leave backgrounds out when printing without print-color-adjust. */
 			.demo-stamp { position: fixed; inset: 0; z-index: 1; opacity: .08; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Cpath transform='translate(160 120) rotate(-30) translate(-124 -30)' fill='none' stroke='%23808080' stroke-width='11' d='M6 0V60H18A30 30 0 0 0 18 0ZM100 0H68V60H100M68 30H95M124 63V0L148 36L172 0V63M192 30A26 30 0 0 1 244 30A26 30 0 0 1 192 30Z'/%3E%3C/svg%3E") center top; }
