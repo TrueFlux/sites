@@ -102,7 +102,8 @@ reaches every site.
 | `faq_schema.html` | schema.org FAQ structured data for a page, from the questions in its front matter | `head.html` includes it when the page lists `[[extra.faq]]`; the page's template shows the same list |
 | `contact_form.html` | The contact form, with Turnstile | `{% import "shared/contact_form.html" as contact_form %}`, then `{{ contact_form::form(token=config.extra.contact_form_token) }}` |
 | `call_bar.html` | Call and WhatsApp buttons | `{% include "shared/call_bar.html" %}` |
-| `whatsapp_chat.html` | A panel that WhatsApp links open: the visitor picks a service, writes a message and adds a postcode, then WhatsApp opens with it typed in | `{% include "shared/whatsapp_chat.html" %}` after `call_bar.html` |
+| `whatsapp_button.html` | A WhatsApp button for anywhere else, such as the header or hero. Use it rather than writing a `wa.me` link, so the one setting turns them all off (see [WhatsApp](#whatsapp)) | `{% include "shared/whatsapp_button.html" %}` |
+| `whatsapp_chat.html` | A panel that WhatsApp buttons open: the visitor picks a service, writes a message and adds a postcode, then WhatsApp opens with it typed in | `{% include "shared/whatsapp_chat.html" %}` after `call_bar.html` and any `whatsapp_button.html` |
 | `social_links.html` | Links to the business's Facebook, Instagram, TikTok, YouTube and X profiles, from `same_as`, as a row of icons that wraps. It hides the links' labels itself, keeping them for screen readers, or shows them beside the icons with `social_links_labels = true`. Colours, button shapes and sizes, and hover and focus states are the site's | `{% include "shared/social_links.html" %}`, usually in the footer |
 | `google_reviews.html` | The business's Google rating and reviews, loaded live from the Places API with Google's attribution, and a "Leave a review" button. With no reviews yet, it says so and invites the first; if Google can't be reached, it links to the business on Google Maps | `{% include "shared/google_reviews.html" %}` |
 | `review_links.html` | Links to the business's reviews on Trustpilot, Checkatrade, MyBuilder, Rated People, Which? Trusted Traders and Yell, from `same_as`. Links only: those sites don't allow copying their reviews | `{% include "shared/review_links.html" %}` |
@@ -136,8 +137,9 @@ says which, rather than falling back to a default.
 | `[extra] email`, `areas`, `street_address`, `locality`, `postcode`, `country`, `languages`, `same_as`, `services`, `price_range`, `opening_hours` | Optional | Added to the structured data when set (see `schema.html`). `country` is a two-letter code, for a business outside the UK. `same_as` is the business's profile addresses, which `social_links.html` and `review_links.html` also show |
 | `[extra] google_place_id`, `google_reviews_key` | Required for Google reviews | The business's Google place id, and a browser key for the Places API (New), restricted to the sites' addresses. Google's terms don't allow copying reviews or ratings into the site, so the partial loads them live |
 | `[extra] google_maps_key` | Optional | A browser key with the Maps Embed API enabled, for `google_map.html`. Without it the map uses `google_reviews_key`, so enable the Maps Embed API on that key |
-| `[extra] whatsapp`, `whatsapp_message` | Optional | The WhatsApp button's number (without the `+`) and opening message. No WhatsApp button or panel without the number |
-| `[extra] whatsapp_note` | Optional | The line under the WhatsApp panel's heading, only if it's true (for example, when they say how fast they reply) |
+| `[extra] show_whatsapp` | Optional, `true` by default | Shows every WhatsApp button, the message panel and the privacy policy's WhatsApp wording. `false` turns them all off (see [WhatsApp](#whatsapp)) |
+| `[extra] mobile` | Required unless `show_whatsapp = false` | The business's mobile number, in E.164 (`+447...`, with no spaces), which the WhatsApp links use. Separate from `phone`, which can be a landline |
+| `[extra] whatsapp_message` | Optional | The text a WhatsApp message starts with |
 | `[extra.privacy] address`, `ico_registration`, `enquiries_kept` | Required for the privacy policy to go live | What only the business can tell us (see [Privacy policy](#privacy-policy)) |
 
 A page's front matter can list its FAQs, which `head.html` adds as
@@ -172,15 +174,37 @@ The form posts to `https://trueflux.agency/api/contact_form` (TrueFlux's
   - The Turnstile widget only renders on domains listed in its Cloudflare
     dashboard config, so a new site's domain needs adding there.
 
+#### WhatsApp
+
+WhatsApp shows by default, on the business's mobile number. Two settings
+under `[extra]` in `zola.toml` decide it, and nothing else does:
+
+| `show_whatsapp` | `mobile` | |
+|---|---|---|
+| `true`, or not set | In E.164 (`+447...`) | WhatsApp shows, and its links use `mobile` |
+| `true`, or not set | Not set, or in another format, such as `07700 900123` | The build fails, asking for one or the other |
+| `false` | Either | No WhatsApp anywhere |
+
+**Before a site goes live, the owner must confirm that the number has a
+WhatsApp account.** A mobile number doesn't mean it has one. If it doesn't,
+set `show_whatsapp = false`. On a demo, a note in the message panel says
+we'll ask; it goes when `demo = true` is removed.
+
+**Updating an existing site:** the old `whatsapp` setting (and
+`whatsapp_note`) no longer does anything. Once a site's `caddy` submodule is
+updated, a site using the call bar, the message panel or the privacy policy
+fails to build until it has `mobile`, in E.164, or `show_whatsapp = false`.
+Replace any `wa.me` links written by hand with `shared/whatsapp_button.html`.
+
 #### Privacy policy
 
 Every site needs a privacy policy, linked from the footer of every page.
 `shared/privacy.html` writes it from `zola.toml`: who the business is, what
 it collects, who else handles it, how long it's kept, cookies, and the
-visitor's rights. The contact form, WhatsApp, Google reviews, the map and
-Google Analytics are each covered only if they're set up. **It's placeholder
-text, not legal advice: the business has to check it before the site goes
-live.**
+visitor's rights. The contact form, Google reviews, the map and Google
+Analytics are each covered only if they're set up, and WhatsApp unless
+`show_whatsapp = false`. **It's placeholder text, not legal advice: the
+business has to check it before the site goes live.**
 
 Add `content/privacy.md`:
 

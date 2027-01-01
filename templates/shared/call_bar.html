@@ -8,15 +8,15 @@
     Each link has a .call or .whatsapp class, and an icon. Reads from
     [extra] in zola.toml (the build fails if phone is missing):
 
-      phone             required: the number to call, in E.164 (+44...)
-      whatsapp          the WhatsApp number, without the +; no WhatsApp
-                        button without it
-      whatsapp_message  text to start the WhatsApp message with #}
+      phone  required: the number to call, in E.164 (+44...)
+
+    The WhatsApp button is whatsapp_button.html, which has its own settings;
+    show_whatsapp = false leaves it out. #}
 {%- set site = config.extra %}
 {%- if not site.phone %}{{ throw(message="shared/call_bar.html: set phone under [extra] in zola.toml") }}{% endif %}
 		<nav class="{{ call_bar_class | default(value='call-bar') }}" aria-label="Contact {{ site.site_name }}">
 			<a class=call href="tel:{{ site.phone }}" data-track=call>{% include "shared/icons/phone.html" %}Call</a>
-			{%- if site.whatsapp %}
-			<a class=whatsapp href="https://wa.me/{{ site.whatsapp }}{% if site.whatsapp_message %}?text={{ site.whatsapp_message | urlencode }}{% endif %}" data-track=whatsapp>{% include "shared/icons/whatsapp.html" %}WhatsApp</a>
-			{%- endif %}
+			{%- set whatsapp_button_class = "" %}
+			{%- set whatsapp_button_text = "WhatsApp" %}
+			{%- include "shared/whatsapp_button.html" %}
 		</nav>
