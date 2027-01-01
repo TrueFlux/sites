@@ -473,9 +473,10 @@ would disagree.
 ### Deploying
 
 `bin/deploy-site` rsyncs the built `public/` to the static server, connecting
-as `deploy@static.trueflux.agency`. It takes the domain from `base_url` in the
-site's `zola.toml`, which names the `/usr/share/caddy/<domain>` directory the
-site is served from, so every site needs its own domain. `bin/deploy`
+as `deploy@static.trueflux.agency`. It sends the pages last, so none is up
+before the CSS and JavaScript it links to. It takes the domain from `base_url`
+in the site's `zola.toml`, which names the `/usr/share/caddy/<domain>`
+directory the site is served from, so every site needs its own domain. `bin/deploy`
 connects the same way to deploy this repo's Caddy config.
 
 The reusable `deploy-zola-site.yml` workflow pins the Zola version, checks
