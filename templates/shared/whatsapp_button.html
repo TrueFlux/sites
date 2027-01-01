@@ -1,0 +1,32 @@
+{#- A WhatsApp button, tracked, for anywhere on the site. The call bar already
+    has one; use this for any other, such as in the header or hero, rather
+    than writing a wa.me link by hand, so that show_whatsapp turns them all
+    off. With whatsapp_chat.html on the page, it opens the message panel.
+
+      {% include "shared/whatsapp_button.html" %}
+
+    The link has a .whatsapp class and an icon, and the site's stylesheet
+    decides how it looks. More classes and other words can be set before the
+    include. They stay set for later buttons on the page, except the call
+    bar's, until they're set again:
+
+      {% set whatsapp_button_class = "button button-outline" %}
+      {% set whatsapp_button_text = "Message us on WhatsApp" %}
+
+    BEFORE THE SITE GOES LIVE, the owner must confirm that this number has a
+    WhatsApp account. A mobile number doesn't mean it has one. If it doesn't,
+    set show_whatsapp = false.
+
+    Reads from [extra] in zola.toml (the build fails if show_whatsapp is on
+    and mobile is missing or not in E.164):
+
+      show_whatsapp     whether the site shows WhatsApp at all (default:
+                        true); nothing is shown when it's false
+      mobile            the business's mobile number, in E.164 (+447...,
+                        with no spaces)
+      whatsapp_message  text to start the WhatsApp message with #}
+{%- set site = config.extra %}
+{%- if site.show_whatsapp | default(value=true) %}
+{%- if not site.mobile or site.mobile is not matching("^[+][1-9][0-9]+$") %}{{ throw(message="shared/whatsapp_button.html: set mobile under [extra] in zola.toml, in E.164 (+447...), or show_whatsapp = false") }}{% endif %}
+			<a class="whatsapp{% if whatsapp_button_class %} {{ whatsapp_button_class }}{% endif %}" href="https://wa.me/{{ site.mobile | replace(from="+", to="") }}{% if site.whatsapp_message %}?text={{ site.whatsapp_message | urlencode }}{% endif %}" data-track=whatsapp>{% include "shared/icons/whatsapp.html" %}{{ whatsapp_button_text | default(value="WhatsApp") }}</a>
+{%- endif %}

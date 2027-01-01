@@ -8,7 +8,8 @@
 
       {% include "shared/whatsapp_chat.html" %}
 
-    Include it once, after call_bar.html (or any wa.me link), on every page.
+    Include it once on every page, after the call bar and any other
+    whatsapp_button.html.
     Taps on "Send on WhatsApp" count as whatsapp_click in tracking.html;
     opening the panel doesn't. It has a plain look of its own, which the
     site's stylesheet can change with these on .whatsapp-chat:
@@ -17,26 +18,38 @@
       --whatsapp-chat-text     text on the accent (default: white)
       --whatsapp-chat-font     font (default: the page's)
 
-    Reads from [extra] in zola.toml (nothing is shown without whatsapp):
+    BEFORE THE SITE GOES LIVE, the owner must confirm that this number has a
+    WhatsApp account. A mobile number doesn't mean it has one. If it doesn't,
+    set show_whatsapp = false. While demo = true, a note in the panel says
+    we'll ask; it goes when demo is removed.
 
-      whatsapp          the WhatsApp number, without the +
+    Reads from [extra] in zola.toml (the build fails if show_whatsapp is on
+    and mobile is missing or not in E.164):
+
+      show_whatsapp     whether the site shows WhatsApp at all (default:
+                        true); nothing is shown when it's false
+      mobile            the business's mobile number, in E.164 (+447...,
+                        with no spaces)
       whatsapp_message  the message to start with (default: "Hi <site_name>, ")
       services          the quick picks: each service's name, up to six,
                         then "Something else"
-      whatsapp_note     a line under the heading, only if it's true, such as
-                        when they say they reply (default: "Send us a
-                        message on WhatsApp") #}
+      demo              adds the note for the owner #}
 {%- set site = config.extra %}
-{%- if site.whatsapp %}
-		<dialog class="whatsapp-chat" aria-labelledby="whatsapp-chat-title" data-number="{{ site.whatsapp }}">
+{%- if site.show_whatsapp | default(value=true) %}
+{%- if not site.mobile or site.mobile is not matching("^[+][1-9][0-9]+$") %}{{ throw(message="shared/whatsapp_chat.html: set mobile under [extra] in zola.toml, in E.164 (+447...), or show_whatsapp = false") }}{% endif %}
+{%- set whatsapp_number = site.mobile | replace(from="+", to="") %}
+		<dialog class="whatsapp-chat" aria-labelledby="whatsapp-chat-title" data-number="{{ whatsapp_number }}">
 			<form method="dialog" class="whatsapp-chat-header">
 				<div>
 					<h2 id="whatsapp-chat-title">{{ site.site_name }}</h2>
-					<p>{{ site.whatsapp_note | default(value="Send us a message on WhatsApp") }}</p>
+					<p>Send us a message on WhatsApp</p>
 				</div>
 				<button class="whatsapp-chat-close" aria-label="Close">&times;</button>
 			</form>
 			<div class="whatsapp-chat-body">
+				{%- if site.demo %}
+				<p class="whatsapp-chat-demo-note">This is a demo. Before your site goes live, we'll ask you to confirm that {{ site.mobile | replace(from="+44", to="0") }} is on WhatsApp. If you don't use it, we'll take this button off.</p>
+				{%- endif %}
 				{%- if site.services %}
 				<p id="whatsapp-chat-picks-label">What do you need help with?</p>
 				<div class="whatsapp-chat-picks" role="group" aria-labelledby="whatsapp-chat-picks-label">
@@ -50,7 +63,7 @@
 				<textarea id="whatsapp-chat-message" rows="4">{{ site.whatsapp_message | default(value="Hi " ~ site.site_name ~ ", ") }}</textarea>
 				<label for="whatsapp-chat-postcode">Your postcode <span>(optional)</span></label>
 				<input id="whatsapp-chat-postcode" autocomplete="postal-code" autocapitalize="characters" maxlength="10">
-				<a class="whatsapp-chat-send" href="https://wa.me/{{ site.whatsapp }}" data-track=whatsapp rel="noopener" target="_blank">{% include "shared/icons/whatsapp.html" %}Send on WhatsApp</a>
+				<a class="whatsapp-chat-send" href="https://wa.me/{{ whatsapp_number }}" data-track=whatsapp rel="noopener" target="_blank">{% include "shared/icons/whatsapp.html" %}Send on WhatsApp</a>
 				<p class="whatsapp-chat-small">Opens WhatsApp with your message typed in. Nothing is sent until you send it there.</p>
 			</div>
 		</dialog>
@@ -62,6 +75,7 @@
 			:where(.whatsapp-chat-header) p { margin: .2rem 0 0; opacity: .9; font-size: .95rem; }
 			:where(.whatsapp-chat-close) { background: none; border: 0; color: inherit; font-size: 1.8rem; line-height: 1; padding: 0 .25rem; cursor: pointer; }
 			:where(.whatsapp-chat-body) { display: grid; gap: .5rem; padding: 1.1rem 1.25rem 1.25rem; }
+			:where(.whatsapp-chat-demo-note) { margin: 0; padding: .6rem .75rem; background: #fff4d6; color: #1d1d1d; font-size: .9rem; }
 			:where(.whatsapp-chat-body > label, #whatsapp-chat-picks-label) { margin: .4rem 0 0; font-weight: 600; font-size: .95rem; }
 			:where(.whatsapp-chat-body) label span { font-weight: 400; opacity: .7; }
 			:where(.whatsapp-chat-picks) { display: flex; flex-wrap: wrap; gap: .4rem; }

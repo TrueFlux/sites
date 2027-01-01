@@ -19,14 +19,17 @@
                         "12 months after we last hear from you"
 
     Reads from [extra] in zola.toml (the build fails if site_name, or both
-    email and phone, are missing):
+    email and phone, are missing, or if show_whatsapp is on without a
+    mobile in E.164):
 
       site_name           required: the business's name
       email, phone        at least one: how to contact it
       demo                adds a note that this is a placeholder, and the
                           demo's access cookie
       contact_form_token  adds the contact form, with Turnstile
-      whatsapp            adds WhatsApp
+      show_whatsapp       adds WhatsApp (default: true, with the business's
+                          mobile number in mobile, in E.164, +447...). Set
+                          it to false for a site without WhatsApp
       google_place_id     with google_reviews_key, adds Google reviews; with
                           that or google_maps_key, adds the Google map
       ga_measurement_id   adds Google Analytics
@@ -46,6 +49,8 @@
 {%- set site = config.extra %}
 {%- if not site.site_name %}{{ throw(message="shared/privacy.html: set site_name under [extra] in zola.toml") }}{% endif %}
 {%- if not site.email and not site.phone %}{{ throw(message="shared/privacy.html: set email or phone under [extra] in zola.toml") }}{% endif %}
+{%- set show_whatsapp = site.show_whatsapp | default(value=true) %}
+{%- if show_whatsapp %}{% if not site.mobile or site.mobile is not matching("^[+][1-9][0-9]+$") %}{{ throw(message="shared/privacy.html: set mobile under [extra] in zola.toml, in E.164 (+447...), or show_whatsapp = false") }}{% endif %}{% endif %}
 {%- set details = site.privacy | default(value=false) %}
 {%- set place_id = site.google_place_id | default(value="") %}
 {%- set reviews_key = site.google_reviews_key | default(value="") %}
@@ -89,7 +94,7 @@
 		{%- if site.contact_form_token %}
 		<p>When you send us an enquiry through the contact form, we receive your name, your email address, your phone number if you give it, and your message.</p>
 		{%- endif %}
-		<p>If you {% if site.phone and site.email %}phone or email{% elif site.phone %}phone{% else %}email{% endif %} us{% if site.whatsapp %}, or message us on WhatsApp{% endif %}, we receive your contact details and whatever you tell us.</p>
+		<p>If you {% if site.phone and site.email %}phone or email{% elif site.phone %}phone{% else %}email{% endif %} us{% if show_whatsapp %}, or message us on WhatsApp{% endif %}, we receive your contact details and whatever you tell us.</p>
 		<p>We use this to reply to you, to quote for work and, if you go ahead, to carry it out. The law allows this because you've asked us to take steps before entering into a contract, or because we have a legitimate interest in answering the people who contact us.</p>
 		<p>You don't have to give us any of this, but we can't reply without a way to contact you.</p>
 
@@ -107,7 +112,7 @@
 				{%- else %} map, which only loads if you tap "Show map"
 				{%- endif %}. Google then receives technical information such as your IP address and details of your browser. See <a href="https://policies.google.com/privacy" rel=noopener target=_blank>Google's privacy policy</a>.</li>
 			{%- endif %}
-			{%- if site.whatsapp %}
+			{%- if show_whatsapp %}
 			<li><strong>WhatsApp</strong>, which is owned by Meta, handles any messages you send us there. Nothing is sent from this website: our WhatsApp buttons open WhatsApp, and you choose whether to send the message. See <a href="https://www.whatsapp.com/legal/privacy-policy" rel=noopener target=_blank>WhatsApp's privacy policy</a>.</li>
 			{%- endif %}
 			{%- if site.ga_measurement_id %}
