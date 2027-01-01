@@ -8,6 +8,7 @@
 
 import snippets/common/trueflux-static/Caddyfile
 import snippets/common/demo-access/Caddyfile
+import snippets/common/asset-cache/Caddyfile
 
 # Answers Caddy's "may I get a certificate for this domain?" question: only
 # if we host a directory for it (or for it without a leading www.).
@@ -44,6 +45,7 @@ http://127.0.0.1:5555 {
 	}
 	# Only visitors with the demo's code from our letter see it.
 	import demo-access
+	import asset-cache private
 	import trueflux-static
 }
 
@@ -55,5 +57,6 @@ https:// {
 	}
 	@www header_regexp www Host ^www\.(.+)$
 	redir @www https://{re.www.1}{uri} permanent
+	import asset-cache public
 	import trueflux-static
 }

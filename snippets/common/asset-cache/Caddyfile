@@ -1,0 +1,42 @@
+# Tells browsers how long to keep each kind of file. Without it they guess,
+# and check or download the same CSS, fonts and photos on every visit.
+#
+#   - fonts, for a year: a font's file never changes under the same name
+#   - CSS, JS and images asked for with ?h=<hash>, for a year: the address
+#     changes whenever the file does (Zola's get_url adds it, with
+#     cachebust=true)
+#   - CSS, JS and images asked for without it, for a day, so a visitor gets a
+#     changed one by the next day
+#   - pages and everything else, including a file that doesn't exist: kept,
+#     but checked with us before each use, so a deploy shows straight away
+#
+# Takes who may keep a copy: `public` for a real site, or `private` for a
+# demo, so that only the visitor's own browser does and nothing in between
+# can show it to someone without the code.
+#
+# Import it after demo-access, whose own no-store then still covers the page
+# asking for the code, and before trueflux-static, which serves the file.
+# Caddyfile.dev leaves it out, so a rebuild shows at once in development.
+(asset-cache) {
+	@fonts {
+		path *.woff2
+		file
+	}
+	@assets {
+		path *.css *.js *.webp *.avif *.jpg *.jpeg *.png *.gif *.svg *.ico
+		file
+	}
+	@hashed_assets {
+		path *.css *.js *.webp *.avif *.jpg *.jpeg *.png *.gif *.svg *.ico
+		query h=*
+		file
+	}
+
+	# In a route, these run in this order, and the last that matches wins.
+	route {
+		header Cache-Control "{args[0]}, no-cache"
+		header @assets Cache-Control "{args[0]}, max-age=86400"
+		header @hashed_assets Cache-Control "{args[0]}, max-age=31536000, immutable"
+		header @fonts Cache-Control "{args[0]}, max-age=31536000, immutable"
+	}
+}

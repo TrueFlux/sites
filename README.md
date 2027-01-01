@@ -156,6 +156,24 @@ Pages with `noindex = true` under `[extra]` in their front matter, and the
 404 page, are kept out of search results and the sitemap. Mark a site's
 thank-you and error pages that way.
 
+#### Stylesheets and scripts
+
+Link the site's own CSS and JavaScript with `cachebust=true`, in its base
+template:
+
+```jinja
+<link rel=stylesheet href="{{ get_url(path='site.css', cachebust=true) | safe }}">
+<script src="{{ get_url(path='site.js', cachebust=true) | safe }}" defer></script>
+```
+
+Zola then adds a hash of the file to its address (`site.css?h=...`), which
+changes whenever the file does, so browsers can keep it for a year and still
+get a new one as soon as it's deployed. Without it, they keep the file for a
+day, and a visitor can have yesterday's CSS with today's page (see
+[Caching](#caching)).
+
+Fonts are always kept for a year. If one changes, give its file a new name.
+
 #### Contact forms
 
 The form posts to `https://trueflux.agency/api/contact_form` (TrueFlux's
@@ -403,6 +421,8 @@ In the site's repo:
 ```
 Caddyfile                          # Production Caddyfile — serves every site from its directory
 snippets/common/trueflux-static/   # Shared server config (file_server, clean URLs, error handling, compression)
+snippets/common/demo-access/       # Only shows a demo to visitors with its access code
+snippets/common/asset-cache/       # How long browsers keep each kind of file
 bin/deploy                         # Deploys this repo's Caddy config to the server
 bin/dev                            # Sites' local dev script
 Caddyfile.dev                      # Local dev config bin/dev serves sites with
@@ -441,6 +461,21 @@ certificate, which names none of them:
   3. In the `*.trueflux.agency` block, replace `on_demand` with
      `dns cloudflare {env.CLOUDFLARE_API_TOKEN}`.
 
+### Caching
+
+`snippets/common/asset-cache` sets `Cache-Control` by the kind of file:
+
+| File | How long browsers keep it |
+|---|---|
+| Fonts (`.woff2`) | A year |
+| CSS, JS and images asked for with `?h=<hash>` | A year |
+| CSS, JS and images asked for without it | A day |
+| Pages and everything else | Checked with the server before each use |
+
+It's `public` on client domains and `private` on demos, so nothing between
+the server and the visitor's browser keeps a copy of a demo. `bin/dev` leaves
+it out, so a rebuild shows at once.
+
 ### Building the server
 
 `server/setup.sh` builds the static server from a fresh Debian 13 droplet.
@@ -473,9 +508,10 @@ would disagree.
 ### Deploying
 
 `bin/deploy-site` rsyncs the built `public/` to the static server, connecting
-as `deploy@static.trueflux.agency`. It takes the domain from `base_url` in the
-site's `zola.toml`, which names the `/usr/share/caddy/<domain>` directory the
-site is served from, so every site needs its own domain. `bin/deploy`
+as `deploy@static.trueflux.agency`. It sends the pages last, so none is up
+before the CSS and JavaScript it links to. It takes the domain from `base_url`
+in the site's `zola.toml`, which names the `/usr/share/caddy/<domain>`
+directory the site is served from, so every site needs its own domain. `bin/deploy`
 connects the same way to deploy this repo's Caddy config.
 
 The reusable `deploy-zola-site.yml` workflow pins the Zola version, checks
